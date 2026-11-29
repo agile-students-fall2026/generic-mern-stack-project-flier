@@ -6,12 +6,20 @@ import morgan from 'morgan';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import uploadRoutes from './routes/uploads.js';
+import mongoose from 'mongoose';
+import User from './models/User.js';
+import Organization from './models/Organization.js';
+import Flyer from './models/Flyer.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({ silent: true });
+
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log('Connected to MongoDB Atlas'))
+  .catch((err) => console.error('MongoDB connection error:', err));
 
 // load mock JSON data
 const organizations = JSON.parse(
