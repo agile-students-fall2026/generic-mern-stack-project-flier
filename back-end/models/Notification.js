@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import toJSONOptions from './toJSONOptions.js';
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -9,7 +10,7 @@ const notificationSchema = new mongoose.Schema(
     organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization' },
     flyerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Flyer' },
   },
-  { timestamps: true } // automatically provides createdAt
+  { timestamps: true, toJSON: toJSONOptions } // automatically provides createdAt
 );
 
 export default mongoose.model('Notification', notificationSchema);

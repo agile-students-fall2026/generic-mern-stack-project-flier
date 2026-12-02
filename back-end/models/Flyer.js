@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import toJSONOptions from './toJSONOptions.js';
 
 const flyerSchema = new mongoose.Schema(
   {
@@ -10,7 +11,7 @@ const flyerSchema = new mongoose.Schema(
     organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true },
     description: { type: String, required: true },
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: toJSONOptions }
 );
 
 export default mongoose.model('Flyer', flyerSchema);

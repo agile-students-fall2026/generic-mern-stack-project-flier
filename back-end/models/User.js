@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import toJSONOptions from './toJSONOptions.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -8,7 +9,7 @@ const userSchema = new mongoose.Schema(
     favoriteOrganizationIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Organization' }],
     savedFlyerIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Flyer' }],
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: toJSONOptions }
 );
 
 export default mongoose.model('User', userSchema);
