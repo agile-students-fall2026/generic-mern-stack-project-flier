@@ -110,35 +110,6 @@ app.get('/', (req, res) => {
   res.send('Flier backend is running!');
 });
 
-app.post('/api/flyers', (req, res) => {
-  try {
-    const fields = readFlyerFields(req.body);
-    const validationError = validateFlyerFields(fields);
-    if (validationError) {
-      return res.status(400).json({ success: false, message: validationError });
-    }
-
-    // TODO: Replace in Sprint 3 with proper database query
-    const org = findOrganization(fields.organizationId);
-    if (!org) {
-      return res.status(404).json({ success: false, message: 'Organization not found.' });
-    }
-
-    // TODO: Replace in Sprint 3 with proper database insert
-    const nextId = String(flyers.reduce((max, f) => Math.max(max, Number(f.id) || 0), 0) + 1);
-
-    // Whitelist fields so clients can't inject extra properties
-    const newFlyer = { id: nextId, ...fields };
-    flyers.push(newFlyer);
-    org.flyers.push(nextId);
-
-    return res.status(201).json({ success: true, flyer: withOrganizationName(newFlyer) });
-  } catch (err) {
-    console.error('POST /api/flyers failed:', err);
-    return res.status(500).json({ success: false, message: 'Something went wrong.' });
-  }
-});
-
 app.put('/api/flyers/:id', (req, res) => {
   try {
     // TODO: Replace in Sprint 3 with proper database query
@@ -205,9 +176,9 @@ app.post('/api/users/saved-flyers/:id', (req, res) => {
   res.status(201).json(responseData);
 });
 
-app.get('/api/organizations', (req, res) => {
+app.get('/api/organizations', async (req, res) => {
   try {
-    // TODO: Replace in Sprint 3 with proper database query
+    const organizations = await Organization.find();
     return res.status(200).json({ success: true, organizations });
   } catch (err) {
     console.error('GET /api/organizations failed:', err);
@@ -215,12 +186,10 @@ app.get('/api/organizations', (req, res) => {
   }
 });
 
-app.get('/api/organizations/:id', (req, res) => {
+app.get('/api/organizations/:id', async (req, res) => {
   try {
     const orgId = req.params.id;
-
-    // TODO: Replace in Sprint 3 with proper database query
-    const organization = organizations.find(org => String(org.id) === String(orgId));
+    const organization = await Organization.findById(orgId);
 
     if (!organization) {
       return res.status(404).json({ success: false, message: `Organization #${orgId} not found.` });
@@ -229,6 +198,9 @@ app.get('/api/organizations/:id', (req, res) => {
     return res.status(200).json({ success: true, organization });
   } catch (err) {
     console.error('GET /api/organizations/:id failed:', err);
+    if (err.name === 'CastError') {
+      return res.status(400).json({ success: false, message: 'Invalid organization ID.' });
+    }
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
