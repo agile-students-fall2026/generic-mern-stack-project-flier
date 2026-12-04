@@ -170,7 +170,7 @@ router.put(
       }
 
       const updatedFlyer = await Flyer.findByIdAndUpdate(req.params.id, updates, {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       }).populate('organizationId', 'name');
 
