@@ -1,9 +1,51 @@
 import express from 'express';
 import { param, query, validationResult } from 'express-validator';
 import Flyer from '../models/Flyer.js';
+import Organization from '../models/Organization.js';
 import { validate } from '../middleware/validate.js';
 
 const router = express.Router();
+
+router.post('/', async (req, res) => {
+  const { title, categories, starts_at, location, image, organizationId, description } = req.body ?? {};
+
+  if (!title || !categories || !starts_at || !location || !organizationId || !description) {
+    return res.status(400).json({ success: false, message: 'Missing required flyer fields.' });
+  }
+
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return res.status(400).json({ success: false, message: 'categories must be a non-empty array.' });
+  }
+
+  try {
+    const organization = await Organization.findById(organizationId);
+    if (!organization) {
+      return res.status(404).json({ success: false, message: 'Organization not found.' });
+    }
+
+    const flyer = await Flyer.create({
+      title,
+      categories,
+      starts_at,
+      location,
+      image,
+      organizationId: organization._id,
+      description,
+    });
+    await Organization.findByIdAndUpdate(organization._id, {
+      $addToSet: { flyers: flyer._id },
+    });
+    await flyer.populate('organizationId', 'name');
+
+    return res.status(201).json({ success: true, flyer: toFlyerResponse(flyer) });
+  } catch (err) {
+    console.error('POST /api/flyers failed:', err);
+    if (err.name === 'ValidationError' || err.name === 'CastError') {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
 
 function toFlyerResponse(doc) {
   const flyer = doc.toJSON();
