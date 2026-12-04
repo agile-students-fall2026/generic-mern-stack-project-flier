@@ -6,10 +6,10 @@ import morgan from 'morgan';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import uploadRoutes from './routes/uploads.js';
+import flyerRoutes from './routes/flyers.js';
 import mongoose from 'mongoose';
 import User from './models/User.js';
 import Organization from './models/Organization.js';
-import Flyer from './models/Flyer.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -17,9 +17,10 @@ const __dirname = path.dirname(__filename);
 
 dotenv.config({ silent: true });
 
-mongoose.connect(process.env.MONGODB_URI)
+mongoose
+  .connect(process.env.MONGODB_URI)
   .then(() => console.log('Connected to MongoDB Atlas'))
-  .catch((err) => console.error('MongoDB connection error:', err));
+  .catch(err => console.error('MongoDB connection error:', err));
 
 // load mock JSON data
 const organizations = JSON.parse(
@@ -40,6 +41,7 @@ app.use('/static', express.static(path.join(__dirname, 'public')));
 
 // flyer image uploads (Multer)
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/flyers', flyerRoutes);
 
 function withOrganizationName(flyer) {
   return {
@@ -108,53 +110,6 @@ app.get('/', (req, res) => {
   res.send('Flier backend is running!');
 });
 
-app.get('/api/flyers', (req, res) => {
-  try {
-    // TODO: Replace in Sprint 3 with proper database query
-    const { category, search } = req.query
-
-    // some filter on category was somehow applied, but isn't a string
-    if (category !== undefined && typeof category !== 'string') {
-      return res.status(400).json({ success: false, message: 'category must be a single string.' });
-    }
-
-    if (search !== undefined && typeof search !== 'string') {
-      return res.status(400).json({ success: false, message: 'search must be a single string.' })
-    }
-
-    // find if the filter exists and use it, also set up a sort by date
-    const matchesCategory = flyer => flyer.categories?.includes(category)
-    const byStartDate = (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)
-    const searchTerm = search?.trim().toLowerCase() || ''
-    const matchesSearch = flyer => {
-      if (!searchTerm) {
-        return true
-      }
-
-      return [flyer.title, flyer.description, flyer.location, flyer.organizationName]
-        .some(field => String(field || '').toLowerCase().includes(searchTerm))
-    }
-
-    let flyerList = [...flyers];
-
-    if (category) {
-      flyerList = flyerList.filter(matchesCategory);
-    }
-
-    // attach org names before search so club names are searchable too
-    flyerList = flyerList.map(withOrganizationName).filter(matchesSearch)
-    flyerList.sort(byStartDate)
-
-    return res.status(200).json({
-      success: true,
-      flyers: flyerList,
-    })
-  } catch (err) {
-    console.error('GET /api/flyers failed:', err);
-    return res.status(500).json({ success: false, message: 'Something went wrong.' });
-  }
-});
-
 app.post('/api/flyers', (req, res) => {
   try {
     const fields = readFlyerFields(req.body);
@@ -180,24 +135,6 @@ app.post('/api/flyers', (req, res) => {
     return res.status(201).json({ success: true, flyer: withOrganizationName(newFlyer) });
   } catch (err) {
     console.error('POST /api/flyers failed:', err);
-    return res.status(500).json({ success: false, message: 'Something went wrong.' });
-  }
-});
-
-app.get('/api/flyers/:id', (req, res) => {
-  try {
-    // TODO: Replace in Sprint 3 with proper database query
-    const flyerIndex = findFlyerIndex(req.params.id);
-    if (flyerIndex === -1) {
-      return res.status(404).json({ success: false, message: 'Flyer not found.' });
-    }
-
-    return res.status(200).json({
-      success: true,
-      flyer: withOrganizationName(flyers[flyerIndex]),
-    });
-  } catch (err) {
-    console.error('GET /api/flyers/:id failed:', err);
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
