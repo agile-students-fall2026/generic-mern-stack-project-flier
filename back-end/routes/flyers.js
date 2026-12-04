@@ -28,6 +28,17 @@ function requiredString(field) {
     .withMessage(`${field} is required.`);
 }
 
+function optionalString(field) {
+  return body(field)
+    .optional()
+    .isString()
+    .withMessage(`${field} must be a string.`)
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage(`${field} is required.`);
+}
+
 router.post(
   '/',
   requiredString('title'),
@@ -103,5 +114,81 @@ router.get('/:id', param('id').isMongoId().withMessage('Flyer not found.'), asyn
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
+
+router.put(
+  '/:id',
+  param('id').isMongoId().withMessage('Flyer not found.'),
+  optionalString('title'),
+  body('categories')
+    .optional()
+    .isArray({ min: 1 })
+    .withMessage('categories must be a non-empty array.'),
+  body('categories.*')
+    .optional()
+    .isString()
+    .withMessage('categories must contain non-empty strings.')
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage('categories must contain non-empty strings.'),
+  body('starts_at')
+    .optional()
+    .isISO8601({ strict: true, strictSeparator: true })
+    .withMessage('starts_at must be a valid date.'),
+  optionalString('location'),
+  optionalString('image'),
+  body('organizationId').optional().isMongoId().withMessage('organizationId must be a valid ID.'),
+  optionalString('description'),
+  (req, res, next) => {
+    const errors = validationResult(req).array();
+    if (errors.some(error => error.location === 'params' && error.path === 'id')) {
+      return res.status(404).json({ success: false, message: 'Flyer not found.' });
+    }
+    return validate(req, res, next);
+  },
+  async (req, res) => {
+    const updates = matchedData(req, { locations: ['body'], includeOptionals: false });
+    if (Object.keys(updates).length === 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Provide at least one flyer field to update.' });
+    }
+
+    try {
+      const flyer = await Flyer.findById(req.params.id);
+      if (!flyer) {
+        return res.status(404).json({ success: false, message: 'Flyer not found.' });
+      }
+
+      let newOrganization;
+      const organizationChanged = updates.organizationId !== undefined;
+      if (organizationChanged) {
+        newOrganization = await Organization.findById(updates.organizationId);
+        if (!newOrganization) {
+          return res.status(404).json({ success: false, message: 'Organization not found.' });
+        }
+      }
+
+      const updatedFlyer = await Flyer.findByIdAndUpdate(req.params.id, updates, {
+        returnDocument: 'after',
+        runValidators: true,
+      }).populate('organizationId', 'name');
+
+      if (newOrganization && String(flyer.organizationId) !== String(newOrganization._id)) {
+        await Organization.findByIdAndUpdate(flyer.organizationId, {
+          $pull: { flyers: flyer._id },
+        });
+        await Organization.findByIdAndUpdate(newOrganization._id, {
+          $addToSet: { flyers: flyer._id },
+        });
+      }
+
+      return res.status(200).json({ success: true, flyer: toFlyerResponse(updatedFlyer) });
+    } catch (err) {
+      console.error('PUT /api/flyers/:id failed:', err);
+      return res.status(500).json({ success: false, message: 'Something went wrong.' });
+    }
+  }
+);
 
 export default router;

@@ -43,44 +43,6 @@ app.use('/static', express.static(path.join(__dirname, 'public')));
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/flyers', flyerRoutes);
 
-function withOrganizationName(flyer) {
-  return {
-    ...flyer,
-    organizationName:
-      organizations.find(org => String(org.id) === String(flyer.organizationId))?.name ?? null,
-  };
-}
-
-function readFlyerFields(body = {}) {
-  const { title, categories, starts_at, location, image, organizationId, description } = body;
-  return { title, categories, starts_at, location, image, organizationId, description };
-}
-
-function validateFlyerFields(fields, { partial = false } = {}) {
-  if (!partial) {
-    const missing = Object.keys(fields).filter(key => !fields[key]);
-    if (missing.length) {
-      return `Missing required fields: ${missing.join(', ')}`;
-    }
-  }
-
-  if (fields.categories !== undefined) {
-    if (!Array.isArray(fields.categories) || fields.categories.length === 0) {
-      return 'categories must be a non-empty array.';
-    }
-  }
-
-  if (fields.starts_at !== undefined && Number.isNaN(Date.parse(fields.starts_at))) {
-    return 'starts_at must be a valid date.';
-  }
-
-  return null;
-}
-
-function findFlyerIndex(id) {
-  return flyers.findIndex(f => String(f.id) === String(id));
-}
-
 function findOrganization(id) {
   return organizations.find(o => String(o.id) === String(id));
 }
@@ -89,69 +51,8 @@ function findUser(id) {
   return users.find(user => String(user.id) === String(id));
 }
 
-// Keep each organization's flyer id list in sync when a flyer changes clubs.
-function moveFlyerBetweenOrganizations(flyerId, fromOrgId, toOrgId) {
-  if (String(fromOrgId) === String(toOrgId)) {
-    return;
-  }
-
-  const fromOrg = findOrganization(fromOrgId);
-  const toOrg = findOrganization(toOrgId);
-
-  if (fromOrg?.flyers) {
-    fromOrg.flyers = fromOrg.flyers.filter(id => String(id) !== String(flyerId));
-  }
-  if (toOrg && !toOrg.flyers.some(id => String(id) === String(flyerId))) {
-    toOrg.flyers.push(String(flyerId));
-  }
-}
-
 app.get('/', (req, res) => {
   res.send('Flier backend is running!');
-});
-
-app.put('/api/flyers/:id', (req, res) => {
-  try {
-    // TODO: Replace in Sprint 3 with proper database query
-    const flyerIndex = findFlyerIndex(req.params.id);
-    if (flyerIndex === -1) {
-      return res.status(404).json({ success: false, message: 'Flyer not found.' });
-    }
-
-    const updates = Object.fromEntries(
-      Object.entries(readFlyerFields(req.body)).filter(([, value]) => value !== undefined)
-    );
-    if (!Object.keys(updates).length) {
-      return res.status(400).json({
-        success: false,
-        message: 'Provide at least one flyer field to update.',
-      });
-    }
-
-    const validationError = validateFlyerFields(updates, { partial: true });
-    if (validationError) {
-      return res.status(400).json({ success: false, message: validationError });
-    }
-
-    const current = flyers[flyerIndex];
-
-    if (updates.organizationId !== undefined) {
-      const org = findOrganization(updates.organizationId);
-      if (!org) {
-        return res.status(404).json({ success: false, message: 'Organization not found.' });
-      }
-      moveFlyerBetweenOrganizations(current.id, current.organizationId, updates.organizationId);
-    }
-
-    // TODO: Replace in Sprint 3 with proper database update
-    const updatedFlyer = { ...current, ...updates, id: current.id };
-    flyers[flyerIndex] = updatedFlyer;
-
-    return res.status(200).json({ success: true, flyer: withOrganizationName(updatedFlyer) });
-  } catch (err) {
-    console.error('PUT /api/flyers/:id failed:', err);
-    return res.status(500).json({ success: false, message: 'Something went wrong.' });
-  }
 });
 
 app.post('/api/users/saved-flyers/:id', (req, res) => {
