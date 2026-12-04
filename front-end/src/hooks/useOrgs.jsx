@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export function useOrgs({ id = null, enabled = true } = {}) {
   // Shared request state for either the organization list or one organization.
@@ -6,6 +6,8 @@ export function useOrgs({ id = null, enabled = true } = {}) {
   const [organization, setOrganization] = useState(null);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
+  const [refetchIndex, setRefetchIndex] = useState(0);
+  const refetch = useCallback(() => setRefetchIndex((index) => index + 1), []);
 
   useEffect(() => {
     // Skip the request when the caller does not currently need organizations.
@@ -56,7 +58,7 @@ export function useOrgs({ id = null, enabled = true } = {}) {
     fetchOrganizations();
     // Cleanup: abort the request when the effect reruns or the component unmounts.
     return () => controller.abort();
-  }, [id, enabled]);
+  }, [id, enabled, refetchIndex]);
 
-  return { organizations, organization, loading: enabled && loading, error };
+  return { organizations, organization, loading: enabled && loading, error, refetch };
 }
