@@ -13,7 +13,7 @@ import FavoriteButton from "./FavoriteButton";
  * - "carousel" means that only image should be rendered since it is appearing in a carousel (home/calendar).
  * - "full" means that we're looking at the flyer's full details. Provide every relevant piece of info.
  */
-export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favoriteError }) {
+export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favoriteError, onDelete, deleteError }) {
   const navigate = useNavigate();
 
   /* Format the date and time to be easily human readable */
@@ -57,11 +57,19 @@ export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favor
           </div>
         </div>
 
-        {/* Edit Flyer Button -- TODO: Make this admin view only. */}
+        {/* Flyer Actions -- TODO: Make these admin view only. */}
         <div className="flex flex-col gap-4 justify-center items-center text-(--soft-black) w-full px-8 pt-8 bg-(--parchment)">
           <button type="button" onClick={() => navigate(`/flyers/${flyer.id}/edit`)} className="feature-copy w-full px-6 py-2 bg-(--paper) border">
             Edit Flyer
           </button>
+          {onDelete ? (
+            <>
+              <button type="button" onClick={onDelete} className="feature-copy w-full px-6 py-2 bg-red-950 border border-red-950 text-white">
+                Delete Flyer
+              </button>
+              {deleteError ? <p role="alert" className="body-copy text-red-950">{deleteError}</p> : null}
+            </>
+          ) : null}
         </div>
 
         {/* Expanded Details */}

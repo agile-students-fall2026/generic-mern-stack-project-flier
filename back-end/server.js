@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-
+import 'dotenv/config';
 import server from './app.js';
 
 // Stop early with a clear message instead of failing later on the first database request.

@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
 import Flyer from "../components/Flyer";
 import { useFlyer } from "../hooks/useFlyer";
 import { useFavorites } from "../hooks/useFavorites";
@@ -7,12 +8,37 @@ import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState
 export default function FlyerDetails() {
   /* Grab the id from the URL params */
   const { flyerId } = useParams();
+  const navigate = useNavigate();
   const { flyer, loading, error } = useFlyer(flyerId);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const {
     isFavorite,
     toggleFavorite,
     error: favoritesError,
   } = useFavorites();
+
+  async function handleDelete() {
+    setDeleteError("");
+    setDeleting(true);
+    try {
+      const response = await fetch(`/api/flyers/${encodeURIComponent(flyerId)}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Could not delete flyer.");
+      }
+      navigate("/home");
+    } catch (deleteFailure) {
+      setDeleteError(deleteFailure instanceof TypeError
+        ? "We're having trouble connecting. Please try again in a moment."
+        : deleteFailure.message || "Could not delete flyer.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   if (loading || error || !flyer) {
     return (
@@ -26,13 +52,51 @@ export default function FlyerDetails() {
   }
 
   return (
-    <Flyer
-      key={flyerId}
-      flyer={flyer}
-      mode="full"
-      isFavorite={isFavorite(flyer.organizationId)}
-      onToggleFavorite={() => toggleFavorite(flyer.organizationId)}
-      favoriteError={favoritesError}
-    />
+    <>
+      <Flyer
+        key={flyerId}
+        flyer={flyer}
+        mode="full"
+        isFavorite={isFavorite(flyer.organizationId)}
+        onToggleFavorite={() => toggleFavorite(flyer.organizationId)}
+        favoriteError={favoritesError}
+        onDelete={() => setDeleteDialogOpen(true)}
+      />
+      {deleteDialogOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--soft-black)/60 p-6">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-flyer-title"
+            aria-describedby="delete-flyer-description"
+            className="w-full max-w-md rounded-2xl bg-(--parchment) p-8 text-(--soft-black) shadow-xl"
+          >
+            <h2 id="delete-flyer-title" className="heading">Delete Flyer?</h2>
+            <p id="delete-flyer-description" className="body-copy mt-3">
+              This will permanently delete “{flyer.title}”. This action cannot be undone.
+            </p>
+            {deleteError ? <p role="alert" className="body-copy mt-3 text-red-950">{deleteError}</p> : null}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteDialogOpen(false)}
+                disabled={deleting}
+                className="feature-copy rounded-lg border border-(--soft-black) px-4 py-2 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="feature-copy rounded-lg border border-red-950 bg-red-950 px-4 py-2 text-white disabled:opacity-50"
+              >
+                {deleting ? "Deleting…" : "Delete Flyer"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
+    </>
   );
 }
