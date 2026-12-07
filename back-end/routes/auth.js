@@ -45,6 +45,24 @@ const registerValidation = [
     .withMessage('Password must be at least 8 characters.'),
 ];
 
+const loginValidation = [
+  body('email')
+    .isString()
+    .withMessage('Email must be a string.')
+    .bail()
+    .trim()
+    .isEmail()
+    .withMessage('A valid email is required.')
+    .normalizeEmail({ gmail_remove_dots: false }),
+  // No length rule here: login only checks the password against the stored hash.
+  body('password')
+    .isString()
+    .withMessage('Password must be a string.')
+    .bail()
+    .notEmpty()
+    .withMessage('Password is required.'),
+];
+
 router.post('/register', registerValidation, validate, async (req, res) => {
   const { username, email, password } = matchedData(req);
 
@@ -69,6 +87,26 @@ router.post('/register', registerValidation, validate, async (req, res) => {
         .status(409)
         .json({ success: false, message: 'An account with that email already exists.' });
     }
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.post('/login', loginValidation, validate, async (req, res) => {
+  const { email, password } = matchedData(req);
+
+  try {
+    const user = await User.findOne({ email });
+    // Same response for unknown email and wrong password so emails can't be enumerated.
+    const passwordMatches = user ? await bcrypt.compare(password, user.password) : false;
+    if (!passwordMatches) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+    }
+
+    const token = signToken(user);
+
+    return res.status(200).json({ success: true, token, user });
+  } catch (err) {
+    console.error('POST /api/auth/login failed:', err);
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
