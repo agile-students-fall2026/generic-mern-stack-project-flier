@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { CURRENT_USER_ID } from "../constants/currentUser";
+import { getToken } from "../utils/auth";
 
 export function useFavorites() {
+  const token = getToken();
   // Keep favorite IDs separate from the full club objects returned by the API.
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [storedFavoriteClubs, setStoredFavoriteClubs] = useState([]);
@@ -15,12 +16,20 @@ export function useFavorites() {
     const controller = new AbortController();
 
     async function fetchFavorites() {
+      if (!token) {
+        setFavoriteIds([]);
+        setStoredFavoriteClubs([]);
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
       setError("");
 
       try {
-        // Load favorite IDs and matching organization objects for the mock user.
-        const response = await fetch(`/api/users/${CURRENT_USER_ID}/favorites`, {
+        // Load favorites belonging to the signed-in account.
+        const response = await fetch("/api/favorites", {
+          headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         });
         const data = await response.json();
@@ -49,15 +58,19 @@ export function useFavorites() {
     fetchFavorites();
     // Cancel the request when the page unmounts.
     return () => controller.abort();
-  }, []);
+  }, [token]);
 
-  // Compare IDs as strings because mock data may use different ID types.
+  // Compare IDs as strings across JSON and MongoDB responses.
   function isFavorite(orgId) {
     return favoriteIds.some((id) => id === String(orgId));
   }
 
   async function toggleFavorite(orgId) {
     const favoriteId = String(orgId);
+    if (!token) {
+      setError("Sign in to save organizations to your favorites.");
+      return;
+    }
     // Ignore another click for this ID until its current request finishes.
     if (pendingIds.current.has(favoriteId)) {
       return;
@@ -78,10 +91,10 @@ export function useFavorites() {
 
     try {
       // Use POST to add a favorite and DELETE to remove one.
-      const response = await fetch(
-        `/api/users/${CURRENT_USER_ID}/favorites/${encodeURIComponent(orgId)}`,
-        { method: isAdding ? "POST" : "DELETE" },
-      );
+      const response = await fetch(`/api/favorites/${encodeURIComponent(orgId)}`, {
+        method: isAdding ? "POST" : "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await response.json();
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Could not update favorites.");

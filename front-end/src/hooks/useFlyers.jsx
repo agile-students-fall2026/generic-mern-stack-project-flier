@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getToken } from "../utils/auth";
 
 function buildFlyersQuery({ category = "", search = "" } = {}) {
   const params = new URLSearchParams();
@@ -91,7 +92,10 @@ export function useFlyers(filter = "") {
     try {
       const response = await fetch("/api/flyers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getToken()}`,
+        },
         body: JSON.stringify(flyer),
       });
 
