@@ -191,4 +191,25 @@ router.put(
   }
 );
 
+router.delete('/:id', param('id').isMongoId().withMessage('Flyer not found.'), async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(404).json({ success: false, message: 'Flyer not found.' });
+  }
+
+  try {
+    const flyer = await Flyer.findByIdAndDelete(req.params.id);
+    if (!flyer) {
+      return res.status(404).json({ success: false, message: 'Flyer not found.' });
+    }
+
+    await Organization.updateOne({ _id: flyer.organizationId }, { $pull: { flyers: flyer._id } });
+
+    return res.status(200).json({ success: true, message: 'Flyer deleted successfully.' });
+  } catch (err) {
+    console.error('DELETE /api/flyers/:id failed:', err);
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
 export default router;
