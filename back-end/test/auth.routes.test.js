@@ -12,7 +12,7 @@ const validUser = { username: 'testuser', email: 'test@example.com', password: '
 
 // The User model is stubbed so these tests never touch the real database.
 describe('Auth API Routes', () => {
-  const { findOne, create } = User;
+  const { findOne, findById, create } = User;
   const { error } = console;
   let createdWith;
 
@@ -31,7 +31,7 @@ describe('Auth API Routes', () => {
   });
 
   afterEach(() => {
-    Object.assign(User, { findOne, create });
+    Object.assign(User, { findOne, findById, create });
     console.error = error;
   });
 
@@ -148,6 +148,53 @@ describe('Auth API Routes', () => {
       const res = await login({ email: 'test@example.com' });
 
       expect(res).to.have.status(400);
+    });
+  });
+
+  describe('GET /api/auth/me', () => {
+    const me = token => {
+      const req = request.execute(app).get('/api/auth/me');
+      return token ? req.set('Authorization', `Bearer ${token}`) : req;
+    };
+    let storedUser;
+
+    beforeEach(() => {
+      storedUser = new User(validUser);
+      User.findById = async id => (id === String(storedUser._id) ? storedUser : null);
+    });
+
+    it('returns the signed-in user without the password', async () => {
+      const token = jwt.sign({ sub: String(storedUser._id) }, SECRET);
+
+      const res = await me(token);
+
+      expect(res).to.have.status(200);
+      expect(res.body.user).to.include({ username: 'testuser', email: 'test@example.com' });
+      expect(res.body.user).to.not.have.property('password');
+    });
+
+    it('returns 401 without a token', async () => {
+      const res = await me();
+
+      expect(res).to.have.status(401);
+    });
+
+    it('returns 401 for a token signed with the wrong secret', async () => {
+      const res = await me(jwt.sign({ sub: String(storedUser._id) }, 'wrong-secret'));
+
+      expect(res).to.have.status(401);
+    });
+
+    it('returns 401 for an expired token', async () => {
+      const res = await me(jwt.sign({ sub: String(storedUser._id) }, SECRET, { expiresIn: -10 }));
+
+      expect(res).to.have.status(401);
+    });
+
+    it('returns 401 when the user no longer exists', async () => {
+      const res = await me(jwt.sign({ sub: 'someone-else' }, SECRET));
+
+      expect(res).to.have.status(401);
     });
   });
 });

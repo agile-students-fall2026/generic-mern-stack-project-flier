@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = express.Router();
 
@@ -107,6 +108,20 @@ router.post('/login', loginValidation, validate, async (req, res) => {
     return res.status(200).json({ success: true, token, user });
   } catch (err) {
     console.error('POST /api/auth/login failed:', err);
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.get('/me', requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Account no longer exists.' });
+    }
+
+    return res.status(200).json({ success: true, user });
+  } catch (err) {
+    console.error('GET /api/auth/me failed:', err);
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
