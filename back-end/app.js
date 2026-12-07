@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import uploadRoutes from './routes/uploads.js';
 import flyerRoutes from './routes/flyers.js';
 import organizationRoutes from './routes/organizations.js';
+import authRoutes from './routes/auth.js';
 import mongoose from 'mongoose';
 import User from './models/User.js';
 import Organization from './models/Organization.js';
@@ -44,6 +45,7 @@ app.use('/static', express.static(path.join(__dirname, 'public')));
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/flyers', flyerRoutes);
 app.use('/api/organizations', organizationRoutes);
+app.use('/api/auth', authRoutes);
 
 function findOrganization(id) {
   return organizations.find(o => String(o.id) === String(id));
