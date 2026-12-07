@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import flierLogoTitle from "../assets/flier-logo-title.svg";
 import arrowBack from "../assets/arrow-back-40px-black.svg";
+import { authRequest, saveToken } from "../utils/auth";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -11,6 +12,28 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { token } = await authRequest("register", { username, email, password });
+      saveToken(token);
+      navigate("/home");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-(--paper) text-(--soft-black)">
@@ -28,7 +51,7 @@ export default function Register() {
               </Link>
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); navigate("/home"); }} className="flex flex-col gap-4">
+            <form id="register-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-2 text-(--soft-black)">
                 <label className="feature-copy">I am a...</label>
                 <div className="flex flex-row gap-2">
@@ -62,6 +85,7 @@ export default function Register() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Username"
+                required
                 className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
               />
 
@@ -71,6 +95,7 @@ export default function Register() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nyu-student@nyu.edu"
+                required
                 className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
               />
 
@@ -79,7 +104,9 @@ export default function Register() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
+                placeholder="Password (min 8 characters)"
+                required
+                minLength={8}
                 className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
               />
 
@@ -89,18 +116,22 @@ export default function Register() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm password"
+                required
                 className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
               />
+
+              {error && <p role="alert" className="body-copy text-red-600">{error}</p>}
             </form>
           </div>
 
           <div className="flex flex-col gap-4">
             <button
               type="submit"
-              onClick={() => navigate("/home")}
-              className="feature-copy text-(--paper) flex w-full py-4 items-center justify-center rounded-xl bg-(--nyu-indigo) shadow-md active:scale-[0.99]"
+              form="register-form"
+              disabled={submitting}
+              className="feature-copy text-(--paper) flex w-full py-4 items-center justify-center rounded-xl bg-(--nyu-indigo) shadow-md active:scale-[0.99] disabled:opacity-60"
             >
-              Register
+              {submitting ? "Creating account..." : "Register"}
             </button>
             <div className="text-center body-copy">
               Already have an account? <Link to="/login" className="text-(--nyu-indigo) underline">Log In</Link>

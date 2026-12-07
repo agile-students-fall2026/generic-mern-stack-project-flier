@@ -2,17 +2,30 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import flierLogoTitle from "../assets/flier-logo-title.svg";
 import arrowBack from "../assets/arrow-back-40px-black.svg";
+import { authRequest, saveToken } from "../utils/auth";
 
 export default function Login() {
   const navigate = useNavigate();
 
-  const [identifier, setIdentifier] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [staySignedIn, setStaySignedIn] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    navigate("/home");
+    setError("");
+    setSubmitting(true);
+    try {
+      const { token } = await authRequest("login", { email, password });
+      saveToken(token, staySignedIn);
+      navigate("/home");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -32,13 +45,13 @@ export default function Login() {
             </div>
 
             <form id="login-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <label htmlFor="login-identifier" className="feature-copy">Username/Email</label>
+              <label htmlFor="login-email" className="feature-copy">Email</label>
               <input
-                id="login-identifier"
-                type="text"
-                value={identifier}
-                onChange={(event) => setIdentifier(event.target.value)}
-                placeholder="Username or email"
+                id="login-email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Email"
                 className="-mt-2 w-full rounded-xl bg-(--paper) px-4 py-3 body-copy inset-shadow-sm shadow-md"
                 required
               />
@@ -68,6 +81,8 @@ export default function Login() {
                   Forgot password?
                 </Link>
               </div>
+
+              {error && <p role="alert" className="body-copy text-red-600">{error}</p>}
             </form>
           </div>
 
@@ -75,9 +90,10 @@ export default function Login() {
             <button
               type="submit"
               form="login-form"
-              className="feature-copy flex w-full items-center justify-center rounded-xl bg-(--nyu-indigo) py-4 text-(--paper) shadow-md active:scale-[0.99]"
+              disabled={submitting}
+              className="feature-copy flex w-full items-center justify-center rounded-xl bg-(--nyu-indigo) py-4 text-(--paper) shadow-md active:scale-[0.99] disabled:opacity-60"
             >
-              Login
+              {submitting ? "Logging in..." : "Login"}
             </button>
             <div className="text-center body-copy">
               Don&apos;t have an account? <Link to="/register" className="text-(--nyu-indigo) underline">Sign Up</Link>
