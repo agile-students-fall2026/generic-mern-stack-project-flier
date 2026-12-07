@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets (database URI, JWT secret). Share real values through the team channel.
+.env
+!.env.example
