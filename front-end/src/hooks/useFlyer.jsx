@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getToken } from "../utils/auth";
 
 export function useFlyer(id) {
   // Keep the requested flyer and its loading or error state together.
@@ -59,7 +60,10 @@ export function useFlyer(id) {
   const updateFlyer = useCallback(async (updates) => {
     const response = await fetch(`/api/flyers/${encodeURIComponent(id)}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
       body: JSON.stringify(updates),
     });
     const data = await response.json();

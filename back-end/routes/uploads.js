@@ -1,13 +1,14 @@
 import express from 'express';
 import multer from 'multer';
 import { upload, fileUrl, MAX_FILE_SIZE } from '../middleware/upload.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = express.Router();
 
 // POST /api/uploads
 // Send multipart/form-data with an image in a field named "image".
 // Responds with the URL to store on the flyer (e.g. flyer.image).
-router.post('/', upload.single('image'), (req, res) => {
+router.post('/', requireAuth, upload.single('image'), (req, res) => {
   if (!req.file) {
     res.status(400).json({ error: 'Please upload a flyer image.' });
     return;
