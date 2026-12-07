@@ -147,6 +147,11 @@ npm start
 
 Copy any required values into a local `.env` in that directory before starting the server. Do not commit that file.
 
+The auth endpoints need a `JWT_SECRET` in `back-end/.env` (any long random string). `JWT_EXPIRES_IN` is optional and defaults to `7d`.
+
+- `POST /api/auth/register` takes `username`, `email` and `password` (min 8 characters). It returns `201` with `{ token, user }`, `400` for invalid input, or `409` if the email is taken.
+- `POST /api/auth/login` takes `email` and `password`. It returns `200` with `{ token, user }`, `400` for invalid input, or `401` for wrong credentials.
+
 # Building & Testing
 
 Check back later for more details.
