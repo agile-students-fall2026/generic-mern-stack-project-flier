@@ -12,6 +12,8 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [organizationDescription, setOrganizationDescription] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -25,9 +27,15 @@ export default function Register() {
 
     setSubmitting(true);
     try {
-      const { token } = await authRequest("register", { username, email, password });
+      const { token } = await authRequest("register", {
+        username,
+        email,
+        password,
+        accountType,
+        ...(accountType === "club" ? { organizationName, organizationDescription } : {}),
+      });
       saveToken(token);
-      navigate("/home");
+      navigate(accountType === "club" ? "/add-flyer" : "/home");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -42,7 +50,7 @@ export default function Register() {
       </div>
 
       <div className="flex flex-1 flex-col items-center rounded-t-4xl bg-(--parchment) inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] p-8 mt-3">
-        <div className="flex w-full flex-1 flex-col justify-between">
+        <div className="flex w-full flex-1 flex-col justify-between gap-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h1 className="heading text-(--soft-black)">Create an Account</h1>
@@ -79,46 +87,34 @@ export default function Register() {
                 </div>
               </div>
 
-              <label className="feature-copy">Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Username"
-                required
-                className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
-              />
+              <label className="feature-copy flex flex-col gap-2">Username
+                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" required className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy" />
+              </label>
 
-              <label className="feature-copy">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nyu-student@nyu.edu"
-                required
-                className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
-              />
+              <label className="feature-copy flex flex-col gap-2">{accountType === "club" ? "Your email" : "Email"}
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nyu-student@nyu.edu" required className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy" />
+              </label>
 
-              <label className="feature-copy">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password (min 8 characters)"
-                required
-                minLength={8}
-                className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
-              />
+              {accountType === "club" ? (
+                <div className="flex flex-col gap-4 rounded-xl bg-(--soft-black) p-4 inset-shadow-sm shadow-md text-(--paper)">
+                  <h2 className="subheading">Organization Details</h2>
+                  <label className="feature-copy flex flex-col gap-2">Organization Name
+                    <input type="text" value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="Club or organization name" required className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy text-(--soft-black)" />
+                  </label>
+                  <label className="feature-copy flex flex-col gap-2">
+                    Description (optional)
+                    <textarea value={organizationDescription} onChange={(e) => setOrganizationDescription(e.target.value)} rows={3} placeholder="What is your organization about?" className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy text-(--soft-black)" />
+                  </label>
+                </div>
+              ) : null}
 
-              <label className="feature-copy">Confirm Password</label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm password"
-                required
-                className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy -mt-2"
-              />
+              <label className="feature-copy flex flex-col gap-2">Password
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 8 characters)" required minLength={8} className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy" />
+              </label>
+
+              <label className="feature-copy flex flex-col gap-2">Confirm Password
+                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm password" required className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy" />
+              </label>
 
               {error && <p role="alert" className="body-copy text-red-600">{error}</p>}
             </form>

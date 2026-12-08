@@ -3,6 +3,9 @@ import { useState } from "react";
 import Flyer from "../components/Flyer";
 import { useFlyer } from "../hooks/useFlyer";
 import { useFavorites } from "../hooks/useFavorites";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { useOrgs } from "../hooks/useOrgs";
+import { getToken } from "../utils/auth";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 
 export default function FlyerDetails() {
@@ -10,6 +13,8 @@ export default function FlyerDetails() {
   const { flyerId } = useParams();
   const navigate = useNavigate();
   const { flyer, loading, error } = useFlyer(flyerId);
+  const { user, loading: loadingUser } = useCurrentUser();
+  const { organizations } = useOrgs({ enabled: !loadingUser && Boolean(user) });
   const [deleteError, setDeleteError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -18,6 +23,11 @@ export default function FlyerDetails() {
     toggleFavorite,
     error: favoritesError,
   } = useFavorites();
+  const userId = String(user?.id ?? user?._id ?? "");
+  const organization = organizations.find((item) => String(item.id ?? item._id) === String(flyer?.organizationId));
+  const canManage = Boolean(userId && organization?.members?.some((member) =>
+    String(member.userId?.id ?? member.userId?._id ?? member.userId) === userId
+  ));
 
   async function handleDelete() {
     setDeleteError("");
@@ -25,6 +35,7 @@ export default function FlyerDetails() {
     try {
       const response = await fetch(`/api/flyers/${encodeURIComponent(flyerId)}`, {
         method: "DELETE",
+        headers: { Authorization: `Bearer ${getToken()}` },
       });
       const data = await response.json();
       if (!response.ok || !data.success) {
@@ -60,9 +71,10 @@ export default function FlyerDetails() {
         isFavorite={isFavorite(flyer.organizationId)}
         onToggleFavorite={() => toggleFavorite(flyer.organizationId)}
         favoriteError={favoritesError}
-        onDelete={() => setDeleteDialogOpen(true)}
+        canManage={canManage}
+        onDelete={canManage ? () => setDeleteDialogOpen(true) : undefined}
       />
-      {deleteDialogOpen ? (
+      {deleteDialogOpen && canManage ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--soft-black)/60 p-6">
           <section
             role="alertdialog"
