@@ -9,6 +9,7 @@ import uploadRoutes from './routes/uploads.js';
 import flyerRoutes from './routes/flyers.js';
 import organizationRoutes from './routes/organizations.js';
 import authRoutes from './routes/auth.js';
+import notificationRoutes from './routes/notifications.js';
 import favoriteRoutes from './routes/favorites.js';
 import mongoose from 'mongoose';
 import Organization from './models/Organization.js';
@@ -40,6 +41,7 @@ app.use('/api/uploads', uploadRoutes);
 app.use('/api/flyers', flyerRoutes);
 app.use('/api/organizations', organizationRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/favorites', favoriteRoutes);
 
 app.get('/', (req, res) => {
