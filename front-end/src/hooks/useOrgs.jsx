@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getToken } from "../utils/auth";
 
 export function useOrgs({ id = null, enabled = true } = {}) {
   // Shared request state for either the organization list or one organization.
@@ -8,6 +9,22 @@ export function useOrgs({ id = null, enabled = true } = {}) {
   const [error, setError] = useState("");
   const [refetchIndex, setRefetchIndex] = useState(0);
   const refetch = useCallback(() => setRefetchIndex((index) => index + 1), []);
+  const updateOrganization = useCallback(async (updates) => {
+    const response = await fetch(`/api/organizations/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify(updates),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success || !data.organization) {
+      throw new Error(data.message || "Could not update organization.");
+    }
+    setOrganization(data.organization);
+    return data.organization;
+  }, [id]);
 
   useEffect(() => {
     // Skip the request when the caller does not currently need organizations.
@@ -60,5 +77,5 @@ export function useOrgs({ id = null, enabled = true } = {}) {
     return () => controller.abort();
   }, [id, enabled, refetchIndex]);
 
-  return { organizations, organization, loading: enabled && loading, error, refetch };
+  return { organizations, organization, loading: enabled && loading, error, refetch, updateOrganization };
 }
