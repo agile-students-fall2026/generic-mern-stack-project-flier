@@ -3,9 +3,12 @@ import list from "../assets/list-view-40px-black.svg";
 import calendar from "../assets/calendar-view-40px-black.svg";
 import add from "../assets/add-box-40px-black.svg";
 import { NavLink } from "react-router-dom";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 import "./NavBar.css";
 
 export default function NavBar() {
+  const { user } = useCurrentUser();
+
   return (
     <nav className="flex w-full items-center justify-center m-auto bg-(--parchment) fixed bottom-0 inset-shadow-sm">
       <div className="flex justify-between w-full items-center">
@@ -22,7 +25,11 @@ export default function NavBar() {
           <img src={calendar}/>
         </NavLink>
         <NavLink to="/profile" className={({isActive}) => `navlink ${isActive ? "active" : ""}`}>
-          <img src="https://picsum.photos/38/38" className="rounded-full border-(--soft-black) border-[0.08em]"/>
+          <img
+            src={user?.profilePicture || "https://picsum.photos/seed/flier-profile/320/320"}
+            alt="Profile"
+            className="size-9 rounded-full border border-(--soft-black) object-cover"
+          />
         </NavLink>
       </div>
     </nav>
