@@ -2,8 +2,10 @@ import express from 'express';
 import { body, matchedData, param, query, validationResult } from 'express-validator';
 import Flyer from '../models/Flyer.js';
 import Organization from '../models/Organization.js';
+import User from '../models/User.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { notifyUsers } from '../utils/notify.js';
 
 const router = express.Router();
 
@@ -38,6 +40,29 @@ function optionalString(field) {
     .trim()
     .notEmpty()
     .withMessage(`${field} is required.`);
+}
+
+// Tell everyone who favorited the club about its new flyer, except the admin who posted it.
+// The flyer is already saved, so a failure here is logged instead of failing the request.
+async function notifyFollowers(organization, flyer, posterId) {
+  try {
+    const followers = await User.find({
+      favoriteOrganizationIds: organization._id,
+      _id: { $ne: posterId },
+    }).select('_id');
+    await notifyUsers(
+      followers.map(follower => follower._id),
+      {
+        type: 'flyer',
+        title: 'New Flyer Posted',
+        message: `${organization.name} posted ${flyer.title}.`,
+        organizationId: organization._id,
+        flyerId: flyer._id,
+      }
+    );
+  } catch (err) {
+    console.error('Notifying followers of a new flyer failed:', err);
+  }
 }
 
 async function findMembership(organizationId, userId) {
@@ -80,6 +105,7 @@ router.post(
       const flyer = await Flyer.create(fields);
       await Organization.updateOne({ _id: organization._id }, { $addToSet: { flyers: flyer._id } });
       await flyer.populate('organizationId', 'name');
+      await notifyFollowers(organization, flyer, req.userId);
 
       return res.status(201).json({ success: true, flyer: toFlyerResponse(flyer) });
     } catch (err) {
