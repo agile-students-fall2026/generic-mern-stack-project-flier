@@ -13,6 +13,15 @@ const organizationSchema = new mongoose.Schema(
         role: { type: String, enum: ['admin', 'viewer'], default: 'viewer' },
       },
     ],
+    adminRequests: [
+      {
+        userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+        status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+        createdAt: { type: Date, default: Date.now },
+        resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+        resolvedAt: { type: Date, default: null },
+      },
+    ],
     flyers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Flyer' }],
   },
   { timestamps: true, toJSON: toJSONOptions }

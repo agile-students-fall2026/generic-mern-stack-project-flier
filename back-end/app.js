@@ -48,7 +48,7 @@ app.get('/', (req, res) => {
 
 app.get('/api/organizations', async (req, res) => {
   try {
-    const organizations = await Organization.find();
+    const organizations = await Organization.find().select('-adminRequests');
     return res.status(200).json({ success: true, organizations });
   } catch (err) {
     console.error('GET /api/organizations failed:', err);
@@ -59,7 +59,9 @@ app.get('/api/organizations', async (req, res) => {
 app.get('/api/organizations/:id', async (req, res) => {
   try {
     const orgId = req.params.id;
-    const organization = await Organization.findById(orgId);
+    const organization = await Organization.findById(orgId)
+      .select('-adminRequests')
+      .populate('members.userId', 'username');
 
     if (!organization) {
       return res.status(404).json({ success: false, message: `Organization #${orgId} not found.` });

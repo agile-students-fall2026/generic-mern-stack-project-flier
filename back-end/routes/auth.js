@@ -169,7 +169,13 @@ router.delete('/me', requireAuth, async (req, res) => {
       return res.status(401).json({ success: false, message: 'Account no longer exists.' });
     }
 
-    const organizations = await Organization.find({ 'members.userId': user._id });
+    const organizations = await Organization.find({
+      $or: [
+        { 'members.userId': user._id },
+        { 'adminRequests.userId': user._id },
+        { 'adminRequests.resolvedBy': user._id },
+      ],
+    });
     for (const organization of organizations) {
       let removedAdmin = false;
       const remainingMembers = organization.members.filter((member) => {
@@ -186,6 +192,13 @@ router.delete('/me', requireAuth, async (req, res) => {
       }
 
       organization.members = remainingMembers;
+      organization.adminRequests = organization.adminRequests
+        .filter((request) => String(request.userId) !== String(user._id));
+      organization.adminRequests.forEach((request) => {
+        if (String(request.resolvedBy) === String(user._id)) {
+          request.resolvedBy = null;
+        }
+      });
       await organization.save();
     }
 
