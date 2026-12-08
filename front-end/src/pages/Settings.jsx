@@ -3,7 +3,7 @@ import arrowBack from "../assets/arrow-back-40px.svg";
 
 export default function Settings() {
   return (
-    <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3">
+    <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
       <div className="mx-auto flex w-full max-w-md flex-col">
         <div className="flex items-center justify-between">
           <h1 className="heading">Settings</h1>
@@ -30,7 +30,7 @@ export default function Settings() {
           <div className="bg-(--paper) p-4">
             <button
               type="button"
-              className="body-copy underline underline-offset-4 text-red-600"
+              className="body-copy underline underline-offset-4 text-red-950"
             >
               Log out
             </button>

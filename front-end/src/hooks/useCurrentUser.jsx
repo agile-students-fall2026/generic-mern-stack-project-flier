@@ -10,6 +10,16 @@ export function useCurrentUser() {
   const [rejected, setRejected] = useState(false);
 
   useEffect(() => {
+    function handleUserUpdate(event) {
+      if (event.detail) {
+        setUser(event.detail);
+      }
+    }
+    window.addEventListener("flier:user-updated", handleUserUpdate);
+    return () => window.removeEventListener("flier:user-updated", handleUserUpdate);
+  }, []);
+
+  useEffect(() => {
     if (!token) {
       return undefined;
     }

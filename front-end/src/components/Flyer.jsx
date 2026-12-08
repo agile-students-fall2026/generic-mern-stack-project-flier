@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import arrowBack from "../assets/arrow-back-40px.svg";
+import editIcon from "../assets/edit-square-40px.svg";
 import FavoriteButton from "./FavoriteButton";
 
 /**
@@ -28,7 +29,7 @@ export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favor
       <article className="bg-(--paper) mt-3 pb-18">
         {/* Flyer Image & Overlay Elements */}
         <div className="w-full h-[calc(100vh-16rem)] aspect-8.5/11 relative">
-          <img src={flyer.image} alt={`A flyer posted by ${flyer.organizationName}`} className="w-full h-full object-cover rounded-t-4xl shadow-[0px_-3px_8px_rgba(0,0,0,0.25)]"/>
+          <img src={flyer.image} alt={`A flyer posted by ${flyer.organizationName}`} className="w-full h-full object-cover rounded-t-4xl shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]"/>
           {/* Back Arrow */}
           <Link to="/home" aria-label="Back" className="absolute left-6 top-6 z-20">
             <img src={arrowBack} alt="Back arrow to home" className="w-8 p-1 bg-(--soft-black) rounded-full"/>
@@ -59,11 +60,11 @@ export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favor
 
         {canManage ? (
           <div className="flex flex-col gap-4 justify-center items-center text-(--soft-black) w-full px-8 pt-8 bg-(--parchment)">
-            <button type="button" onClick={() => navigate(`/flyers/${flyer.id}/edit`)} className="feature-copy w-full px-6 py-2 bg-(--paper) border">
-              Edit Flyer
+            <button type="button" aria-label="Edit flyer" onClick={() => navigate(`/flyers/${flyer.id}/edit`)} className="flex w-full items-center justify-center border bg-(--paper) px-6 py-2 focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
+              <img src={editIcon} alt="" aria-hidden="true" className="size-8 brightness-0" />
             </button>
             {onDelete ? (
-              <button type="button" onClick={onDelete} className="feature-copy w-full px-6 py-2 bg-red-950 border border-red-950 text-white">
+              <button type="button" onClick={onDelete} className="feature-copy w-full px-6 py-2 bg-red-950 border border-red-950 text-(--paper)">
                 Delete Flyer
               </button>
             ) : null}

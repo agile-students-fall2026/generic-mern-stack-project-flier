@@ -49,7 +49,7 @@ export default function Register() {
         <img src={flierLogoTitle} alt="Flier logo" className="h-24 w-54"/>
       </div>
 
-      <div className="flex flex-1 flex-col items-center rounded-t-4xl bg-(--parchment) inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] p-8 mt-3">
+      <div className="flex flex-1 flex-col items-center rounded-t-4xl bg-(--parchment) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] p-8 mt-3">
         <div className="flex w-full flex-1 flex-col justify-between gap-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
@@ -116,7 +116,7 @@ export default function Register() {
                 <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm password" required className="w-full rounded-xl bg-(--paper) px-4 py-3 inset-shadow-sm shadow-md body-copy" />
               </label>
 
-              {error && <p role="alert" className="body-copy text-red-600">{error}</p>}
+              {error && <p role="alert" className="body-copy text-red-950">{error}</p>}
             </form>
           </div>
 

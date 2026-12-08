@@ -84,7 +84,7 @@ export default function FlyerFileUpload({ file, onChange }) {
           </div>
         )}
       </section>
-      {error && <p role="alert" className="body-copy text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="body-copy text-sm text-red-950">{error}</p>}
     </>
   );
 }

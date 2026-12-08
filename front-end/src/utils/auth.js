@@ -34,3 +34,7 @@ export function saveToken(token, remember = true) {
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
 }
+
+export function updateCurrentUser(user) {
+  window.dispatchEvent(new CustomEvent("flier:user-updated", { detail: user }));
+}
