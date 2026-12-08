@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Organization from '../models/Organization.js';
+import Notification from '../models/Notification.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
@@ -157,6 +158,43 @@ router.get('/me', requireAuth, async (req, res) => {
     return res.status(200).json({ success: true, user });
   } catch (err) {
     console.error('GET /api/auth/me failed:', err);
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.delete('/me', requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Account no longer exists.' });
+    }
+
+    const organizations = await Organization.find({ 'members.userId': user._id });
+    for (const organization of organizations) {
+      let removedAdmin = false;
+      const remainingMembers = organization.members.filter((member) => {
+        const isAccountMember = String(member.userId) === String(user._id);
+        if (isAccountMember && member.role === 'admin') {
+          removedAdmin = true;
+        }
+        return !isAccountMember;
+      });
+
+      if (removedAdmin && remainingMembers.length > 0
+        && !remainingMembers.some((member) => member.role === 'admin')) {
+        remainingMembers[0].role = 'admin';
+      }
+
+      organization.members = remainingMembers;
+      await organization.save();
+    }
+
+    await Notification.deleteMany({ userId: user._id });
+    await user.deleteOne();
+
+    return res.status(200).json({ success: true, message: 'Account deleted successfully.' });
+  } catch (err) {
+    console.error('DELETE /api/auth/me failed:', err);
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
