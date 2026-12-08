@@ -1,83 +1,78 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import flierLogoTitle from "../assets/flier-logo-title.svg";
+import arrowBack from "../assets/arrow-back-40px-black.svg";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  function handleSubmit(event) {
+    event.preventDefault();
     setSent(true);
-  };
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-(--paper) text-(--soft-black)">
-      <div className="flex items-center justify-center gap-3 py-8">
-        <div className="flex size-14 items-center justify-center rounded-2xl border border-(--soft-black)/10 bg-(--paper) p-2 shadow-sm">
-          <img src="/flier-logo.svg" alt="Flier logo" className="size-full object-contain" />
-        </div>
-        <span className="font-azabache text-3xl text-(--nyu-indigo)">Flier</span>
+      <div className="flex justify-center">
+        <img src={flierLogoTitle} alt="Flier logo" className="h-24 w-54" />
       </div>
 
-      <div className="flex flex-1 flex-col items-center rounded-t-3xl border-t border-(--soft-black)/5 bg-(--parchment) px-6 pt-7 pb-16">
-        <div className="flex w-full max-w-sm flex-1 flex-col justify-between">
-          <div>
-            <div className="mb-6 flex items-center justify-between">
-              <h1 className="heading text-xl font-bold">Reset Password</h1>
-              <Link to="/login" className="text-(--soft-black)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                </svg>
+      <div className="mt-3 flex flex-1 flex-col items-center rounded-t-4xl bg-(--parchment) p-8 inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]">
+        <div className="flex w-full flex-1 flex-col justify-between gap-8">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h1 className="heading text-(--soft-black)">Reset Password</h1>
+              <Link to="/login" aria-label="Back to login">
+                <img src={arrowBack} alt="" className="size-8" />
               </Link>
             </div>
 
             {sent ? (
-              <p className="body-copy text-sm">
-                We sent a password reset link to <span className="font-semibold">{email}</span>.
-              </p>
+              <div role="status" className="body-copy rounded-xl bg-(--paper) p-4 shadow-sm">
+                If an account exists for <span className="font-semibold">{email}</span>,
+                you&apos;ll receive instructions to reset your password.
+              </div>
             ) : (
-              <form id="forgot-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
-                <p className="body-copy text-sm opacity-75">
-                  Enter your email and we'll send you a link to reset your password.
+              <form id="forgot-password-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <p className="body-copy">
+                  Enter your email and we&apos;ll send you a link to reset your password.
                 </p>
 
-                <div>
-                  <label className="body-copy text-sm font-medium">Email</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-(--soft-black)/10 bg-(--paper) px-3.5 py-2.5 text-sm outline-none"
-                    required
-                  />
-                </div>
+                <label htmlFor="forgot-password-email" className="feature-copy">Email</label>
+                <input
+                  id="forgot-password-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="Email"
+                  autoComplete="email"
+                  className="-mt-2 w-full rounded-xl bg-(--paper) px-4 py-3 body-copy inset-shadow-sm shadow-md"
+                  required
+                />
               </form>
             )}
           </div>
 
-          <div className="mt-8 flex flex-col gap-3 pb-4">
+          <div className="flex flex-col gap-4">
             {sent ? (
               <Link
                 to="/login"
-                className="body-copy flex h-12 w-full items-center justify-center rounded-xl border border-(--soft-black)/10 bg-(--paper) text-base font-semibold shadow-sm active:scale-[0.99]"
+                className="feature-copy flex w-full items-center justify-center rounded-xl bg-(--nyu-indigo) py-4 text-(--paper) shadow-md active:scale-[0.99]"
               >
                 Back to Login
               </Link>
             ) : (
               <button
                 type="submit"
-                form="forgot-form"
-                className="body-copy flex h-12 w-full items-center justify-center rounded-xl border border-(--soft-black)/10 bg-(--paper) text-base font-semibold shadow-sm active:scale-[0.99]"
+                form="forgot-password-form"
+                className="feature-copy flex w-full items-center justify-center rounded-xl bg-(--nyu-indigo) py-4 text-(--paper) shadow-md active:scale-[0.99]"
               >
                 Send Reset Link
               </button>
             )}
-
-            <div className="text-center text-sm opacity-75">
-              Remember your password?{" "}
-              <Link to="/login" className="font-semibold text-(--nyu-indigo) underline">
-                Log in
-              </Link>
+            <div className="text-center body-copy">
+              Remember your password? <Link to="/login" className="text-(--nyu-indigo) underline">Log in</Link>
             </div>
           </div>
         </div>

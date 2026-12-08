@@ -1,6 +1,7 @@
 import home from "../assets/home-40px-black.svg";
 import list from "../assets/list-view-40px-black.svg";
 import calendar from "../assets/calendar-view-40px-black.svg";
+import PLACEHOLDER_PROFILE_PHOTO from "../assets/profile-placeholder.svg";
 import add from "../assets/add-box-40px-black.svg";
 import { NavLink } from "react-router-dom";
 import { useCurrentUser } from "../hooks/useCurrentUser";
@@ -26,9 +27,9 @@ export default function NavBar() {
         </NavLink>
         <NavLink to="/profile" className={({isActive}) => `navlink ${isActive ? "active" : ""}`}>
           <img
-            src={user?.profilePicture || "https://picsum.photos/seed/flier-profile/320/320"}
+            src={user?.profilePicture || PLACEHOLDER_PROFILE_PHOTO}
             alt="Profile"
-            className="size-9 rounded-full border border-(--soft-black) object-cover"
+            className="rounded-full border-2 border-(--soft-black) object-cover"
           />
         </NavLink>
       </div>
