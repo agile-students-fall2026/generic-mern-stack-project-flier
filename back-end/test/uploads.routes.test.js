@@ -4,6 +4,7 @@ import { use, expect } from 'chai';
 import { default as chaiHttp, request } from 'chai-http';
 import jwt from 'jsonwebtoken';
 import app from '../app.js';
+import User from '../models/User.js';
 import { UPLOAD_DIR, MAX_FILE_SIZE } from '../middleware/upload.js';
 
 use(chaiHttp);
@@ -22,13 +23,17 @@ const tinyPng = Buffer.from(
 
 describe('POST /api/uploads', () => {
   const savedFiles = [];
+  const { exists } = User;
 
   before(() => {
     process.env.JWT_SECRET = SECRET;
+    // requireAuth checks that the signed-in user still exists; fake it so no database is needed.
+    User.exists = async () => ({ _id: 'upload-test-user' });
   });
 
   // Delete anything the tests uploaded so public/uploads stays clean.
   after(() => {
+    User.exists = exists;
     savedFiles
       .filter(Boolean)
       .forEach(name => fs.rmSync(path.join(UPLOAD_DIR, name), { force: true }));

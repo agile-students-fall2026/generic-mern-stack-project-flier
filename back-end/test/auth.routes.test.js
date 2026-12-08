@@ -12,7 +12,7 @@ const validUser = { username: 'testuser', email: 'test@example.com', password: '
 
 // The User model is stubbed so these tests never touch the real database.
 describe('Auth API Routes', () => {
-  const { findOne, findById, create } = User;
+  const { findOne, findById, create, exists } = User;
   const { error } = console;
   let createdWith;
 
@@ -31,7 +31,7 @@ describe('Auth API Routes', () => {
   });
 
   afterEach(() => {
-    Object.assign(User, { findOne, findById, create });
+    Object.assign(User, { findOne, findById, create, exists });
     console.error = error;
   });
 
@@ -161,6 +161,8 @@ describe('Auth API Routes', () => {
     beforeEach(() => {
       storedUser = new User(validUser);
       User.findById = async id => (id === String(storedUser._id) ? storedUser : null);
+      // requireAuth checks that the signed-in user still exists.
+      User.exists = async ({ _id }) => (String(_id) === String(storedUser._id) ? { _id } : null);
     });
 
     it('returns the signed-in user without the password', async () => {

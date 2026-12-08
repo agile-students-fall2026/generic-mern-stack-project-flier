@@ -181,6 +181,8 @@ const stubs = {
     findByIdAndUpdate: async () => {},
   },
   User: {
+    // requireAuth checks that the signed-in user still exists.
+    exists: async ({ _id }) => (db.users[String(_id)] ? { _id } : null),
     findById: id => fakeQuery(userDoc(id), userDoc(id, { populate: true })),
     updateOne: async ({ _id }, update) => {
       const user = db.users[String(_id)];
