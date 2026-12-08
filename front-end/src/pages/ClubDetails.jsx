@@ -1,18 +1,42 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import arrowBack from "../assets/arrow-back-40px.svg";
+import editIcon from "../assets/edit-square-40px.svg";
 import { useOrgs } from "../hooks/useOrgs";
 import { useFavorites } from "../hooks/useFavorites";
 import FavoriteButton from "../components/FavoriteButton";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 
-function ClubDetailPanel({ club }) {
+function ClubDetailPanel({ club, onSave }) {
   const [adminRequested, setAdminRequested] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState("");
   const {
     isFavorite,
     toggleFavorite,
     error: favoritesError,
   } = useFavorites();
+
+  async function handleSave(event) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    setSaving(true);
+    setEditError("");
+    try {
+      await onSave({
+        name: formData.get("name"),
+        description: formData.get("description"),
+      });
+      setEditing(false);
+    } catch (saveError) {
+      setEditError(saveError instanceof TypeError
+        ? "We're having trouble connecting. Please try again in a moment."
+        : saveError.message || "Could not update organization.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-26 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3">
@@ -33,7 +57,24 @@ function ClubDetailPanel({ club }) {
         </div>
 
         <div className="mt-6 flex w-full flex-wrap items-center justify-center gap-2">
-          <h1 className="heading max-w-full text-center">{club.name}</h1>
+          {editing ? (
+            <form onSubmit={handleSave} className="flex w-full flex-col gap-3 rounded-2xl bg-(--paper) p-4 shadow-sm">
+              <label className="body-copy flex flex-col gap-1">Organization name<input name="name" defaultValue={club.name} required className="rounded-lg border border-(--soft-black)/20 bg-white px-3 py-2" /></label>
+              <label className="body-copy flex flex-col gap-1">Description<textarea name="description" defaultValue={club.description} rows="3" className="rounded-lg border border-(--soft-black)/20 bg-white px-3 py-2" /></label>
+              {editError ? <p role="alert" className="body-copy text-red-700">{editError}</p> : null}
+              <div className="flex gap-3">
+                <button type="submit" disabled={saving} className="body-copy rounded-xl bg-(--nyu-indigo) px-4 py-2 text-white disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
+                <button type="button" disabled={saving} onClick={() => { setEditing(false); setEditError(""); }} className="body-copy rounded-xl bg-(--parchment) px-4 py-2">Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <h1 className="heading max-w-full text-center">{club.name}</h1>
+              <button type="button" aria-label="Edit organization" onClick={() => setEditing(true)} className="flex size-10 items-center justify-center focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
+                <img src={editIcon} alt="" aria-hidden="true" className="size-8" />
+              </button>
+            </>
+          )}
           <FavoriteButton
             isFavorite={isFavorite(club.id)}
             onToggle={() => toggleFavorite(club.id)}
@@ -51,7 +92,7 @@ function ClubDetailPanel({ club }) {
         </a>
 
         <div className="mt-8 flex min-h-72 w-full flex-1 flex-col bg-(--paper) px-6 py-6">
-          <p className="body-copy">{club.description}</p>
+          {!editing ? <p className="body-copy">{club.description}</p> : null}
           {Array.isArray(club.flyers) && club.flyers.length === 0 && <EmptyState className="mt-6"><p className="body-copy">This organization has not posted any flyers yet.</p></EmptyState>}
           <div className="mt-auto flex flex-col items-start gap-4 pt-10">
             <button
@@ -71,7 +112,7 @@ function ClubDetailPanel({ club }) {
 
 export default function ClubDetails() {
   const { clubId } = useParams();
-  const { organization, loading, error } = useOrgs({ id: clubId });
+  const { organization, loading, error, updateOrganization } = useOrgs({ id: clubId });
 
   if (loading || error || !organization) {
     return (
@@ -86,5 +127,5 @@ export default function ClubDetails() {
     );
   }
 
-  return <ClubDetailPanel key={organization.id} club={organization} />;
+  return <ClubDetailPanel key={organization.id} club={organization} onSave={updateOrganization} />;
 }
