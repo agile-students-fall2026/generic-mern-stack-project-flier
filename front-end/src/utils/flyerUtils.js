@@ -10,8 +10,10 @@ export function getFlyersBySection(category, flyers) {
       // TODO: Replace with personalized logic. For now display all flyers that aren't set for today.
       return flyers.filter((flyer) => new Date(flyer.starts_at) >= today);
     case "new":
-      // displays up to 10 new flyers, sorted by newest (largest) ids
-      return [...flyers].sort((a,b) => Number(b.id) - Number(a.id)).slice(0,10);
+      // displays up to 10 new flyers, most recently posted first (createdAt comes from MongoDB timestamps)
+      return [...flyers]
+        .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0))
+        .slice(0, 10);
     case "calendar":
       return flyers;
     default:
