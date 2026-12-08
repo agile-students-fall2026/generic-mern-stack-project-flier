@@ -19,6 +19,11 @@ function toFlyerResponse(doc) {
   };
 }
 
+// Treat the search text as plain text, so characters like "." or "(" don't act as regex syntax.
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function requiredString(field) {
   return body(field)
     .isString()
@@ -92,10 +97,25 @@ router.post(
 router.get(
   '/',
   query('category').optional().isString().withMessage('category must be a single string.'),
+  query('search').optional().isString().withMessage('search must be a single string.'),
   validate,
   async (req, res) => {
     try {
       const filter = req.query.category ? { categories: req.query.category } : {};
+
+      // Match the search text in the flyer's own fields or in its club's name.
+      const searchTerm = req.query.search?.trim();
+      if (searchTerm) {
+        const pattern = new RegExp(escapeRegex(searchTerm), 'i');
+        const matchingOrganizations = await Organization.find({ name: pattern }).select('_id');
+        filter.$or = [
+          { title: pattern },
+          { description: pattern },
+          { location: pattern },
+          { organizationId: { $in: matchingOrganizations.map(org => org._id) } },
+        ];
+      }
+
       const flyers = await Flyer.find(filter)
         .sort({ starts_at: 1 })
         .populate('organizationId', 'name');
