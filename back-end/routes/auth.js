@@ -161,4 +161,72 @@ router.get('/me', requireAuth, async (req, res) => {
   }
 });
 
+router.patch('/profile', requireAuth, async (req, res) => {
+  const targetUserId = req.userId;
+  const body = req.body ?? {};
+  const updates = {};
+
+  if (body.username !== undefined) {
+    if (typeof body.username !== 'string' || !body.username.trim()) {
+      return res.status(400).json({ success: false, message: 'Username cannot be empty.' });
+    }
+    updates.username = body.username.trim();
+  }
+  if (body.email !== undefined) {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email cannot be empty.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    updates.email = email;
+  }
+  if (body.profilePicture !== undefined) {
+    if (typeof body.profilePicture !== 'string') {
+      return res.status(400).json({ success: false, message: 'Profile picture must be a URL or path.' });
+    }
+    updates.profilePicture = body.profilePicture.trim();
+  }
+  if (!Object.keys(updates).length) {
+    return res.status(400).json({ success: false, message: 'Provide a profile field to update.' });
+  }
+
+  try {
+    const user = await User.findById(targetUserId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const conflicts = [];
+    if (updates.username && updates.username.toLowerCase() !== user.username.trim().toLowerCase()) {
+      const usernamePattern = new RegExp(`^${updates.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+      conflicts.push({ username: usernamePattern });
+    }
+    if (updates.email && updates.email !== user.email.toLowerCase()) {
+      conflicts.push({ email: updates.email });
+    }
+
+    const duplicate = conflicts.length
+      ? await User.findOne({ _id: { $ne: targetUserId }, $or: conflicts })
+      : null;
+    if (duplicate) {
+      const message = duplicate.email === updates.email
+        ? 'An account with that email already exists.'
+        : 'That username is already taken.';
+      return res.status(409).json({ success: false, message });
+    }
+
+    Object.assign(user, updates);
+    await user.save();
+    return res.status(200).json({ success: true, user });
+  } catch (err) {
+    console.error('PATCH /api/auth/profile failed:', err);
+    if (err.code === 11000) {
+      return res.status(409).json({ success: false, message: 'That username or email is already in use.' });
+    }
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
 export default router;
