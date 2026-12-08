@@ -183,6 +183,9 @@ const stubs = {
   User: {
     // requireAuth checks that the signed-in user still exists.
     exists: async ({ _id }) => (db.users[String(_id)] ? { _id } : null),
+    // POST /api/flyers looks up the club's followers to notify them (covered in
+    // notifications.routes.test.js); return none here so no real database is queried.
+    find: () => ({ select: async () => [] }),
     findById: id => fakeQuery(userDoc(id), userDoc(id, { populate: true })),
     updateOne: async ({ _id }, update) => {
       const user = db.users[String(_id)];
