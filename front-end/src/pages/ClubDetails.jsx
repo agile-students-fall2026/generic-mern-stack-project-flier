@@ -4,10 +4,11 @@ import arrowBack from "../assets/arrow-back-40px.svg";
 import editIcon from "../assets/edit-square-40px.svg";
 import { useOrgs } from "../hooks/useOrgs";
 import { useFavorites } from "../hooks/useFavorites";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 import FavoriteButton from "../components/FavoriteButton";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 
-function ClubDetailPanel({ club, onSave }) {
+function ClubDetailPanel({ club, onSave, canManage }) {
   const [adminRequested, setAdminRequested] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -70,9 +71,11 @@ function ClubDetailPanel({ club, onSave }) {
           ) : (
             <>
               <h1 className="heading max-w-full text-center">{club.name}</h1>
-              <button type="button" aria-label="Edit organization" onClick={() => setEditing(true)} className="flex size-10 items-center justify-center focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
-                <img src={editIcon} alt="" aria-hidden="true" className="size-8" />
-              </button>
+              {canManage ? (
+                <button type="button" aria-label="Edit organization" onClick={() => setEditing(true)} className="flex size-10 items-center justify-center focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
+                  <img src={editIcon} alt="" aria-hidden="true" className="size-8 brightness-0" />
+                </button>
+              ) : null}
             </>
           )}
           <FavoriteButton
@@ -113,6 +116,7 @@ function ClubDetailPanel({ club, onSave }) {
 export default function ClubDetails() {
   const { clubId } = useParams();
   const { organization, loading, error, updateOrganization } = useOrgs({ id: clubId });
+  const { user } = useCurrentUser();
 
   if (loading || error || !organization) {
     return (
@@ -127,5 +131,11 @@ export default function ClubDetails() {
     );
   }
 
-  return <ClubDetailPanel key={organization.id} club={organization} onSave={updateOrganization} />;
+  const userId = String(user?.id ?? user?._id ?? "");
+  const canManage = organization.members?.some((member) =>
+    String(member.userId?.id ?? member.userId?._id ?? member.userId) === userId
+    && member.role === "admin"
+  );
+
+  return <ClubDetailPanel key={organization.id} club={organization} onSave={updateOrganization} canManage={canManage} />;
 }

@@ -41,7 +41,7 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', requireAuth, async (req, res) => {
   const { name, description } = req.body ?? {};
 
   if (typeof name !== 'string' || !name.trim()) {
@@ -55,6 +55,10 @@ router.patch('/:id', async (req, res) => {
     const organization = await Organization.findById(req.params.id);
     if (!organization) {
       return res.status(404).json({ success: false, message: 'Organization not found.' });
+    }
+    const membership = organization.members.find((member) => String(member.userId) === String(req.userId));
+    if (membership?.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Admin access is required to update this organization.' });
     }
 
     organization.name = name.trim();

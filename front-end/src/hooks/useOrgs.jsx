@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getToken } from "../utils/auth";
 
 export function useOrgs({ id = null, enabled = true } = {}) {
   // Shared request state for either the organization list or one organization.
@@ -12,7 +13,10 @@ export function useOrgs({ id = null, enabled = true } = {}) {
   const updateOrganization = useCallback(async (updates) => {
     const response = await fetch(`/api/organizations/${encodeURIComponent(id)}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
       body: JSON.stringify(updates),
     });
     const data = await response.json();
