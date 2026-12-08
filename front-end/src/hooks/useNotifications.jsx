@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { getToken } from "../utils/auth";
 
 const CONNECTION_ERROR = "We're having trouble connecting. Please try again in a moment.";
+// Lets the header's bell dot update right away when notifications are read or cleared
+// (same idea as the "flier:user-updated" event in utils/auth.js).
+const UNREAD_EVENT = "flier:notifications-updated";
 
 function readableError(error, fallback) {
   return error instanceof TypeError ? CONNECTION_ERROR : error.message || fallback;
@@ -115,5 +118,55 @@ export function useNotifications() {
 
   const unreadCount = notifications.filter((notification) => !notification.read).length;
 
+  // Tell the header's bell how many are unread whenever that number changes.
+  useEffect(() => {
+    if (!loading) {
+      window.dispatchEvent(new CustomEvent(UNREAD_EVENT, { detail: { unreadCount } }));
+    }
+  }, [unreadCount, loading]);
+
   return { notifications, unreadCount, markRead, clearAll, loading, error, isSignedIn: Boolean(token) };
+}
+
+// Unread count for the header's bell dot. Re-checks when the page changes (pathname),
+// and follows updates from the Notifications page. Errors are ignored: the dot is only a hint.
+export function useUnreadNotificationCount(pathname) {
+  const token = getToken();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchUnreadCount() {
+      if (!token) {
+        setUnreadCount(0);
+        return;
+      }
+      try {
+        const response = await fetch("/api/notifications", {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+          setUnreadCount(data.unreadCount ?? 0);
+        }
+      } catch {
+        // Leave the dot as it was if the request fails or is cancelled.
+      }
+    }
+
+    fetchUnreadCount();
+    return () => controller.abort();
+  }, [token, pathname]);
+
+  useEffect(() => {
+    function handleUpdate(event) {
+      setUnreadCount(event.detail?.unreadCount ?? 0);
+    }
+    window.addEventListener(UNREAD_EVENT, handleUpdate);
+    return () => window.removeEventListener(UNREAD_EVENT, handleUpdate);
+  }, []);
+
+  return unreadCount;
 }
