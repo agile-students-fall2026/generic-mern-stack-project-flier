@@ -101,7 +101,7 @@ export default function FlyerDetails() {
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="feature-copy rounded-lg border border-red-950 bg-red-950 px-4 py-2 text-white disabled:opacity-50"
+                className="feature-copy rounded-lg border border-red-950 bg-red-950 px-4 py-2 text-(--paper) disabled:opacity-50"
               >
                 {deleting ? "Deleting…" : "Delete Flyer"}
               </button>

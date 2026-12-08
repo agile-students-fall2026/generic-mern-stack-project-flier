@@ -116,7 +116,7 @@ function ProfileForm({ user }) {
       </div>
 
       {(formError || message) && (
-        <p role={formError ? "alert" : "status"} className={`mt-5 rounded-xl px-3 py-2 body-copy ${formError ? "bg-red-50 text-red-700" : "bg-(--paper) text-(--nyu-indigo)"}`}>
+        <p role={formError ? "alert" : "status"} className={`mt-5 rounded-xl px-3 py-2 body-copy ${formError ? "bg-(--paper) text-red-950" : "bg-(--paper) text-(--nyu-indigo)"}`}>
           {formError || message}
         </p>
       )}
@@ -141,7 +141,7 @@ export default function EditProfile() {
   }
 
   return (
-    <section className="mt-3 flex flex-1 flex-col rounded-t-4xl bg-(--parchment) p-6 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] sm:p-8">
+    <section className="mt-3 flex flex-1 flex-col rounded-t-4xl bg-(--parchment) p-6 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] sm:p-8">
       <div className="mx-auto flex w-full max-w-md flex-col">
         <div className="flex items-center justify-between">
           <h1 className="heading">Edit Profile</h1>
@@ -150,7 +150,7 @@ export default function EditProfile() {
           </Link>
         </div>
         {loading ? <LoadingState label="Loading your profile…" className="mt-6" />
-          : error ? <p role="alert" className="body-copy mt-6 text-red-700">{error}</p>
+          : error ? <p role="alert" className="body-copy mt-6 text-red-950">{error}</p>
             : user && <ProfileForm key={user.id || user._id} user={user} />}
       </div>
     </section>

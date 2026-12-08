@@ -34,7 +34,7 @@ export default function Login() {
         <img src={flierLogoTitle} alt="Flier logo" className="w-54 h-24" />
       </div>
 
-      <div className="flex flex-1 flex-col items-center rounded-t-4xl bg-(--parchment) p-8 inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3">
+      <div className="flex flex-1 flex-col items-center rounded-t-4xl bg-(--parchment) p-8 inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
         <div className="flex w-full flex-1 flex-col justify-between">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
@@ -82,7 +82,7 @@ export default function Login() {
                 </Link>
               </div>
 
-              {error && <p role="alert" className="body-copy text-red-600">{error}</p>}
+              {error && <p role="alert" className="body-copy text-red-950">{error}</p>}
             </form>
           </div>
 

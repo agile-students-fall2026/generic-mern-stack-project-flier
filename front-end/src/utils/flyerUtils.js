@@ -1,5 +1,5 @@
 // used for home page rendering: splits flyers into "Newly Added", "For You", and "Today's Events"
-export function getFlyersBySection(category, flyers) {
+export function getFlyersBySection(category, flyers, followedOrganizationIds = []) {
   const today = new Date();
 
   switch (category) {
@@ -7,11 +7,12 @@ export function getFlyersBySection(category, flyers) {
       // use toDateString to ignore hours & minutes
       return flyers.filter((flyer) => new Date(flyer.starts_at).toDateString() === today.toDateString());
     case "forYou":
-      // TODO: Replace with personalized logic. For now display all flyers that aren't set for today.
-      return flyers.filter((flyer) => new Date(flyer.starts_at) >= today);
+      return flyers.filter((flyer) =>
+        followedOrganizationIds.some((id) => String(id) === String(flyer.organizationId))
+      );
     case "new":
-      // displays up to 10 new flyers, sorted by newest (largest) ids
-      return [...flyers].sort((a,b) => Number(b.id) - Number(a.id)).slice(0,10);
+      // Displays up to 10 flyers, newest creation timestamp first.
+      return [...flyers].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0,10);
     case "calendar":
       return flyers;
     default:

@@ -63,7 +63,7 @@ export default function AddFlyer() {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3 relative">
+    <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3 relative">
       {loadingUser ? (
         <p className="body-copy p-8">Loading your account…</p>
       ) : userError ? (
