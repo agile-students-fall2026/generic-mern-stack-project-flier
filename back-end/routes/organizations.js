@@ -1,9 +1,17 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import Organization from '../models/Organization.js';
+import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = express.Router();
+
+function isOrganizationAdmin(organization, userId) {
+  return organization.members.some((member) =>
+    String(member.userId) === String(userId) && member.role === 'admin'
+  );
+}
 
 router.post('/', requireAuth, async (req, res) => {
   const { name, email, description = '', logo = '' } = req.body ?? {};
@@ -37,6 +45,119 @@ router.post('/', requireAuth, async (req, res) => {
     if (err.name === 'ValidationError' || err.name === 'CastError') {
       return res.status(400).json({ success: false, message: err.message });
     }
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.post('/:id/admin-requests', requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid organization ID.' });
+  }
+
+  try {
+    const organization = await Organization.findById(req.params.id);
+    if (!organization) {
+      return res.status(404).json({ success: false, message: 'Organization not found.' });
+    }
+    if (isOrganizationAdmin(organization, req.userId)) {
+      return res.status(409).json({ success: false, message: 'You are already an admin of this organization.' });
+    }
+    if (!organization.members.some((member) => member.role === 'admin')) {
+      return res.status(409).json({ success: false, message: 'This organization has no admin who can review requests.' });
+    }
+
+    const existingRequest = organization.adminRequests
+      .filter((request) => String(request.userId) === String(req.userId))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    if (existingRequest) {
+      return res.status(200).json({ success: true, request: existingRequest });
+    }
+
+    organization.adminRequests.push({ userId: req.userId, status: 'pending' });
+    await organization.save();
+    const request = organization.adminRequests[organization.adminRequests.length - 1];
+    return res.status(201).json({ success: true, request });
+  } catch (err) {
+    console.error('POST /api/organizations/:id/admin-requests failed:', err);
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.get('/:id/admin-requests', requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid organization ID.' });
+  }
+
+  try {
+    const organization = await Organization.findById(req.params.id);
+    if (!organization) {
+      return res.status(404).json({ success: false, message: 'Organization not found.' });
+    }
+    const admin = isOrganizationAdmin(organization, req.userId);
+    const requests = admin
+      ? organization.adminRequests.filter((request) => request.status === 'pending')
+      : organization.adminRequests.filter((request) => String(request.userId) === String(req.userId));
+
+    if (admin) {
+      await organization.populate('adminRequests.userId', 'username');
+    }
+
+    return res.status(200).json({ success: true, requests });
+  } catch (err) {
+    console.error('GET /api/organizations/:id/admin-requests failed:', err);
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.patch('/:id/admin-requests/:requestId', requireAuth, async (req, res) => {
+  const { id, requestId } = req.params;
+  if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(requestId)) {
+    return res.status(400).json({ success: false, message: 'Invalid organization or request ID.' });
+  }
+  if (!['approved', 'rejected'].includes(req.body?.status)) {
+    return res.status(400).json({ success: false, message: 'Status must be approved or rejected.' });
+  }
+
+  try {
+    const organization = await Organization.findById(id);
+    if (!organization) {
+      return res.status(404).json({ success: false, message: 'Organization not found.' });
+    }
+    if (!isOrganizationAdmin(organization, req.userId)) {
+      return res.status(403).json({ success: false, message: 'Organization admin access is required.' });
+    }
+
+    const request = organization.adminRequests.id(requestId);
+    if (!request || request.status !== 'pending') {
+      return res.status(404).json({ success: false, message: 'Pending admin request not found.' });
+    }
+
+    if (req.body.status === 'approved') {
+      const existingMember = organization.members.find((member) => String(member.userId) === String(request.userId));
+      if (existingMember) {
+        existingMember.role = 'admin';
+      } else {
+        organization.members.push({ userId: request.userId, role: 'admin' });
+      }
+    }
+    request.status = req.body.status;
+    request.resolvedBy = req.userId;
+    request.resolvedAt = new Date();
+    await organization.save();
+
+    const approved = req.body.status === 'approved';
+    await Notification.create({
+      userId: request.userId,
+      title: approved ? 'Admin Request Approved' : 'Admin Request Rejected',
+      message: approved
+        ? `You are now an admin of ${organization.name}.`
+        : `Your request to become an admin of ${organization.name} was declined.`,
+      organizationId: organization._id,
+    });
+
+    return res.status(200).json({ success: true, status: request.status });
+  } catch (err) {
+    console.error('PATCH /api/organizations/:id/admin-requests/:requestId failed:', err);
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });
