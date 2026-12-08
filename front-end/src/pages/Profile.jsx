@@ -58,7 +58,7 @@ export default function Profile() {
   }
 
   return (
-    <section className="flex flex-1 flex-col items-center bg-(--parchment) p-8 pb-28 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3">
+    <section className="flex flex-1 flex-col items-center bg-(--parchment) p-8 pb-28 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
       <div className="flex w-full max-w-md flex-col items-center">
         {loading && <LoadingState label="Loading your profile…" className="w-full" />}
         {error && <ErrorState className="w-full">{error}</ErrorState>}

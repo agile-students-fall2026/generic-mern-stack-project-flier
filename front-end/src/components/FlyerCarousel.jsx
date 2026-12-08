@@ -13,14 +13,24 @@ const CategoryLookup = {
   calendar: "Events",
 };
 
-export default function FlyerCarousel({ category, flyers = [], loading, error }) {
-  const sectionFlyers = getFlyersBySection(category, Array.isArray(flyers) ? flyers : []);
+export default function FlyerCarousel({ category, flyers = [], loading, error, headerAction, headerContent, followedOrganizationIds = [] }) {
+  const sectionFlyers = getFlyersBySection(
+    category,
+    Array.isArray(flyers) ? flyers : [],
+    followedOrganizationIds,
+  );
 
   return (
     <section className="flex justify-center items-center flex-col h-fit gap-2">
       {/* Render a heading for home page carousels and ignore for calendar view. */}
       {category !== "calendar" && (
-        <h1 className="heading w-full text-start text-(--soft-black)">{CategoryLookup[category]}</h1>
+        <>
+          <div className="flex w-full items-center justify-between gap-3">
+            <h1 className="heading text-start text-(--soft-black)">{CategoryLookup[category]}</h1>
+            {headerAction}
+          </div>
+          {headerContent}
+        </>
       )}
 
       {loading ? <LoadingState label="Loading flyers…" className="w-full" /> : error ? (
@@ -30,7 +40,9 @@ export default function FlyerCarousel({ category, flyers = [], loading, error })
           <p className="body-copy">
             {category === "calendar"
               ? "No events have been registered for this day."
-              : "No flyers in this section yet."}
+              : category === "forYou"
+                ? "No flyers in this section yet... try following an organization!"
+                : "No flyers in this section yet."}
           </p>
         </EmptyState>
       ) : <div className="flex gap-3 overflow-x-auto w-full">

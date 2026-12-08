@@ -61,7 +61,7 @@ export default function CalendarView() {
   }
 
   return (
-    <section className="flex flex-col h-full bg-(--parchment) text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3">
+    <section className="flex flex-col h-full bg-(--parchment) text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         {/* Calendar */}
         <div className="p-8 gap-2 flex flex-col">

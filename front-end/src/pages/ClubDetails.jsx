@@ -37,7 +37,7 @@ function ClubDetailPanel({ club, canManage, onSave }) {
   }
 
   return (
-    <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-26 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3">
+    <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-26 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
       <div className="mx-auto flex w-full flex-1 flex-col items-center">
         <div className="relative flex w-full items-center justify-center">
           <img
@@ -80,11 +80,11 @@ function ClubDetailPanel({ club, canManage, onSave }) {
         <div className="mt-8 flex min-h-72 w-full flex-1 flex-col bg-(--paper) px-6 py-6">
           {editing ? (
             <form onSubmit={handleSave} className="flex flex-col gap-3">
-              <label className="body-copy flex flex-col gap-1">Organization name<input name="name" defaultValue={club.name} required className="rounded-lg border border-(--soft-black)/20 bg-white px-3 py-2" /></label>
-              <label className="body-copy flex flex-col gap-1">Description<textarea name="description" defaultValue={club.description} rows="3" className="rounded-lg border border-(--soft-black)/20 bg-white px-3 py-2" /></label>
+              <label className="body-copy flex flex-col gap-1">Organization name<input name="name" defaultValue={club.name} required className="rounded-lg border border-(--soft-black)/20 bg-(--paper) px-3 py-2" /></label>
+              <label className="body-copy flex flex-col gap-1">Description<textarea name="description" defaultValue={club.description} rows="3" className="rounded-lg border border-(--soft-black)/20 bg-(--paper) px-3 py-2" /></label>
               {editError ? <p role="alert" className="body-copy text-red-950">{editError}</p> : null}
               <div className="flex gap-3">
-                <button type="submit" disabled={saving} className="body-copy rounded-xl bg-(--nyu-indigo) px-4 py-2 text-white disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
+                <button type="submit" disabled={saving} className="body-copy rounded-xl bg-(--nyu-indigo) px-4 py-2 text-(--paper) disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
                 <button type="button" disabled={saving} onClick={() => { setEditing(false); setEditError(""); }} className="body-copy rounded-xl bg-(--parchment) px-4 py-2 disabled:opacity-60">Cancel</button>
               </div>
             </form>

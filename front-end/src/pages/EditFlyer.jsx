@@ -35,7 +35,7 @@ function EditFlyerPanel({ flyer, updateFlyer }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3 relative">
+    <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3 relative">
       <AddFlyerForm
         mode="edit"
         heading="Edit Details"
@@ -68,7 +68,7 @@ export default function EditFlyer() {
 
   if (loading || userLoading || (user && organizationsLoading) || error || organizationsError || !flyer) {
     return (
-      <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3 rounded-4xl">
+      <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3 rounded-4xl">
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
           {loading || userLoading || (user && organizationsLoading)
             ? <LoadingState label="Loading flyer…" />
@@ -85,7 +85,7 @@ export default function EditFlyer() {
 
   if (!isMember) {
     return (
-      <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3 rounded-4xl">
+      <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3 rounded-4xl">
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
           <EmptyState><p className="body-copy">You must belong to this organization to edit its flyers.</p></EmptyState>
           <Link to={`/flyer/${flyer.id}`} className="body-copy underline">Back to flyer</Link>
