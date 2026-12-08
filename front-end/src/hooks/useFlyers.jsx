@@ -1,26 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { getToken } from "../utils/auth";
 
-function buildFlyersQuery({ category = "", search = "" } = {}) {
-  const params = new URLSearchParams();
-
-  if (category) {
-    params.set("category", category);
-  }
-
-  const trimmedSearch = search.trim();
-  if (trimmedSearch) {
-    params.set("search", trimmedSearch);
-  }
-
-  const query = params.toString();
-  return query ? `?${query}` : "";
+function buildFlyersQuery(category = "") {
+  return category ? `?${new URLSearchParams({ category })}` : "";
 }
 
 export function useFlyers(filter = "") {
   // Shared request state for the current flyer list and any form submission.
   const [currFilter, setFilter] = useState(filter);
-  const [search, setSearch] = useState("");
   const [flyers, setFlyers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
@@ -42,7 +29,7 @@ export function useFlyers(filter = "") {
       loadingTimeout = setTimeout(() => setLoading(true), 300);
       setError("");
 
-      const query = buildFlyersQuery({ category: currFilter, search });
+      const query = buildFlyersQuery(currFilter);
 
       try {
         // Controller lets us cancel if the page unmounts or filters change before it finishes
@@ -81,8 +68,8 @@ export function useFlyers(filter = "") {
       controller.abort();
       clearTimeout(loadingTimeout);
     };
-    // currFilter, search, and refetchIndex trigger the effect to rerun when these values change
-  }, [currFilter, search, refetchIndex]);
+    // currFilter and refetchIndex trigger the effect to rerun when these values change
+  }, [currFilter, refetchIndex]);
 
   // POST a flyer using the backend's flyer fields, then update this list locally.
   const addFlyer = useCallback(async (flyer) => {
@@ -106,16 +93,8 @@ export function useFlyers(filter = "") {
       }
 
       const matchesCategory = !currFilter || data.flyer.categories?.includes(currFilter);
-      const searchTerm = search.trim().toLowerCase();
-      const matchesSearch = !searchTerm || [
-        data.flyer.title,
-        data.flyer.description,
-        data.flyer.location,
-        data.flyer.organizationName,
-      ].some((field) => String(field || "").toLowerCase().includes(searchTerm));
-
       // Update local list sorted in starts_at order when it matches active filters
-      if (matchesCategory && matchesSearch) {
+      if (matchesCategory) {
         setFlyers((current) => [...current, data.flyer].sort(
           (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
         ));
@@ -131,13 +110,11 @@ export function useFlyers(filter = "") {
     } finally {
       setPosting(false);
     }
-  }, [currFilter, search]);
+  }, [currFilter]);
 
   return {
     currFilter,
     setFilter,
-    search,
-    setSearch,
     flyers,
     loading,
     posting,

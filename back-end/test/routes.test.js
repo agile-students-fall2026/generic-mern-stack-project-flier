@@ -253,45 +253,6 @@ describe('Flier API Routes', () => {
       ]);
     });
 
-    it('searches flyer titles without caring about case', async () => {
-      const res = await request.execute(app).get('/api/flyers?search=HACKATHON');
-
-      expect(res).to.have.status(200);
-      expect(res.body.flyers.map(flyer => flyer.title)).to.deep.equal(['Fall Hackathon']);
-    });
-
-    it('searches by club name', async () => {
-      const res = await request.execute(app).get('/api/flyers?search=design');
-
-      expect(res).to.have.status(200);
-      expect(res.body.flyers.map(flyer => flyer.title)).to.deep.equal(['Club Fest']);
-    });
-
-    it('combines category and search filters', async () => {
-      const res = await request.execute(app).get('/api/flyers?category=Technical&search=kimmel');
-
-      expect(res).to.have.status(200);
-      expect(res.body.flyers.map(flyer => flyer.title)).to.deep.equal([
-        'Intro to Express Workshop',
-      ]);
-    });
-
-    it('treats regex characters in the search as plain text', async () => {
-      const res = await request.execute(app).get('/api/flyers?search=.*');
-
-      expect(res).to.have.status(200);
-      expect(res.body.flyers).to.be.an('array').that.is.empty;
-    });
-
-    it('returns 400 when search is sent more than once', async () => {
-      const res = await request.execute(app).get('/api/flyers?search=a&search=b');
-
-      expect(res).to.have.status(400);
-      expect(res.body).to.deep.equal({
-        success: false,
-        message: 'search must be a single string.',
-      });
-    });
   });
 
   describe('POST /api/flyers', () => {
