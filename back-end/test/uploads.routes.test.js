@@ -2,10 +2,18 @@ import fs from 'fs';
 import path from 'path';
 import { use, expect } from 'chai';
 import { default as chaiHttp, request } from 'chai-http';
+import jwt from 'jsonwebtoken';
 import app from '../app.js';
+import User from '../models/User.js';
 import { UPLOAD_DIR, MAX_FILE_SIZE } from '../middleware/upload.js';
 
 use(chaiHttp);
+
+// Uploads require a signed-in user, so each request sends a test login token.
+const SECRET = 'test-jwt-secret';
+const authHeader = () => ({
+  Authorization: `Bearer ${jwt.sign({ sub: 'upload-test-user' }, SECRET)}`,
+});
 
 // A real 1x1 PNG, so we don't need image files checked into the repo.
 const tinyPng = Buffer.from(
@@ -15,16 +23,27 @@ const tinyPng = Buffer.from(
 
 describe('POST /api/uploads', () => {
   const savedFiles = [];
+  const { exists } = User;
+
+  before(() => {
+    process.env.JWT_SECRET = SECRET;
+    // requireAuth checks that the signed-in user still exists; fake it so no database is needed.
+    User.exists = async () => ({ _id: 'upload-test-user' });
+  });
 
   // Delete anything the tests uploaded so public/uploads stays clean.
   after(() => {
-    savedFiles.forEach(name => fs.rmSync(path.join(UPLOAD_DIR, name), { force: true }));
+    User.exists = exists;
+    savedFiles
+      .filter(Boolean)
+      .forEach(name => fs.rmSync(path.join(UPLOAD_DIR, name), { force: true }));
   });
 
   it('saves an image and returns its URL', async () => {
     const res = await request
       .execute(app)
       .post('/api/uploads')
+      .set(authHeader())
       .attach('image', tinyPng, { filename: 'flyer.png', contentType: 'image/png' });
 
     expect(res).to.have.status(201);
@@ -38,6 +57,7 @@ describe('POST /api/uploads', () => {
     const upload = await request
       .execute(app)
       .post('/api/uploads')
+      .set(authHeader())
       .attach('image', tinyPng, { filename: 'flyer.png', contentType: 'image/png' });
     savedFiles.push(upload.body.filename);
 
@@ -46,8 +66,18 @@ describe('POST /api/uploads', () => {
     expect(res).to.have.header('content-type', 'image/png');
   });
 
+  it('returns 401 without a login token', async () => {
+    const res = await request
+      .execute(app)
+      .post('/api/uploads')
+      .attach('image', tinyPng, { filename: 'flyer.png', contentType: 'image/png' });
+
+    expect(res).to.have.status(401);
+    expect(res.body.message).to.equal('Authentication required.');
+  });
+
   it('returns 400 when no image is sent', async () => {
-    const res = await request.execute(app).post('/api/uploads');
+    const res = await request.execute(app).post('/api/uploads').set(authHeader());
     expect(res).to.have.status(400);
     expect(res.body.error).to.equal('Please upload a flyer image.');
   });
@@ -56,6 +86,7 @@ describe('POST /api/uploads', () => {
     const res = await request
       .execute(app)
       .post('/api/uploads')
+      .set(authHeader())
       .attach('image', Buffer.from('hello'), { filename: 'notes.txt', contentType: 'text/plain' });
 
     expect(res).to.have.status(400);
@@ -66,6 +97,7 @@ describe('POST /api/uploads', () => {
     const res = await request
       .execute(app)
       .post('/api/uploads')
+      .set(authHeader())
       .attach('photo', tinyPng, { filename: 'flyer.png', contentType: 'image/png' });
 
     expect(res).to.have.status(400);
@@ -76,6 +108,7 @@ describe('POST /api/uploads', () => {
     const res = await request
       .execute(app)
       .post('/api/uploads')
+      .set(authHeader())
       .attach('image', tooBig, { filename: 'huge.png', contentType: 'image/png' });
 
     expect(res).to.have.status(413);

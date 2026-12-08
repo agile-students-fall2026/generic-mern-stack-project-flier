@@ -1,5 +1,4 @@
 import express from 'express';
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import morgan from 'morgan';
@@ -11,6 +10,7 @@ import organizationRoutes from './routes/organizations.js';
 import authRoutes from './routes/auth.js';
 import notificationRoutes from './routes/notifications.js';
 import favoriteRoutes from './routes/favorites.js';
+import savedFlyerRoutes from './routes/savedFlyers.js';
 import mongoose from 'mongoose';
 import Organization from './models/Organization.js';
 
@@ -24,9 +24,6 @@ mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => console.log('Connected to MongoDB Atlas'))
   .catch(err => console.error('MongoDB connection error:', err));
-
-// load mock JSON data
-const flyers = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'flyers.json'), 'utf8'));
 
 app.use(cors());
 app.use(morgan('dev'));
@@ -43,31 +40,10 @@ app.use('/api/organizations', organizationRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/favorites', favoriteRoutes);
+app.use('/api/saved-flyers', savedFlyerRoutes);
 
 app.get('/', (req, res) => {
   res.send('Flier backend is running!');
-});
-
-app.post('/api/users/saved-flyers/:id', (req, res) => {
-  const flyerId = req.params.id;
-
-  const flyer = flyers.find(f => String(f.id) === String(flyerId));
-
-  if (!flyer) {
-    return res.status(404).json({
-      status: 'error',
-      message: `Flyer #${flyerId} not found`,
-    });
-  }
-
-  const responseData = {
-    status: 'success',
-    message: `Flyer #${flyerId} has been saved to user's saved flyers.`,
-    savedFlyerId: flyerId,
-    flyer,
-  };
-
-  res.status(201).json(responseData);
 });
 
 app.get('/api/organizations', async (req, res) => {
