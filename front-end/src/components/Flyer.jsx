@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import arrowBack from "../assets/arrow-back-40px.svg";
+import editIcon from "../assets/edit-square-40px.svg";
 import FavoriteButton from "./FavoriteButton";
 
 /**
@@ -59,8 +60,8 @@ export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favor
 
         {canManage ? (
           <div className="flex flex-col gap-4 justify-center items-center text-(--soft-black) w-full px-8 pt-8 bg-(--parchment)">
-            <button type="button" onClick={() => navigate(`/flyers/${flyer.id}/edit`)} className="feature-copy w-full px-6 py-2 bg-(--paper) border">
-              Edit Flyer
+            <button type="button" aria-label="Edit flyer" onClick={() => navigate(`/flyers/${flyer.id}/edit`)} className="flex w-full items-center justify-center border bg-(--paper) px-6 py-2 focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
+              <img src={editIcon} alt="" aria-hidden="true" className="size-8 brightness-0" />
             </button>
             {onDelete ? (
               <button type="button" onClick={onDelete} className="feature-copy w-full px-6 py-2 bg-red-950 border border-red-950 text-white">
