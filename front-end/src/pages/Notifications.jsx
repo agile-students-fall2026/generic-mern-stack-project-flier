@@ -1,31 +1,13 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import arrowBack from "../assets/arrow-back-40px.svg";
-import { EmptyState } from "../components/LoadingState";
+import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
+import { useNotifications } from "../hooks/useNotifications";
+import { timeAgo } from "../utils/timeAgo";
 
 export default function Notifications() {
   const navigate = useNavigate();
-
-  const [notifications, setNotifications] = useState([
-    {
-      id: "1",
-      title: "New Flyer Posted",
-      message: "Tech Club added a new flyer.",
-      time: "10m ago",
-    },
-    {
-      id: "2",
-      title: "Admin Request Approved",
-      message: "You can now edit Film Society.",
-      time: "2h ago",
-    },
-    {
-      id: "3",
-      title: "Reminder",
-      message: "Robotics Club meeting today at 5.",
-      time: "Yesterday",
-    },
-  ]);
+  const { notifications, unreadCount, markRead, clearAll, loading, error, isSignedIn } =
+    useNotifications();
 
   function goBack() {
     if (window.history.state && window.history.state.idx > 0) {
@@ -35,8 +17,76 @@ export default function Notifications() {
     navigate("/organizations");
   }
 
-  function clearAll() {
-    setNotifications([]);
+  // Tapping a card marks it read; a flyer notification also opens that flyer.
+  function openNotification(item) {
+    markRead(item.id);
+    if (item.flyerId) {
+      navigate(`/flyer/${item.flyerId}`);
+    }
+  }
+
+  function renderContent() {
+    if (!isSignedIn) {
+      return (
+        <EmptyState className="mt-6">
+          <p className="body-copy">Log in to see your notifications.</p>
+          <Link to="/login" className="body-copy mt-4 inline-block underline underline-offset-4">
+            Go to login
+          </Link>
+        </EmptyState>
+      );
+    }
+
+    if (loading) {
+      return <LoadingState label="Loading notifications…" className="mt-6" />;
+    }
+
+    if (error && notifications.length === 0) {
+      return <ErrorState className="mt-6">{error}</ErrorState>;
+    }
+
+    if (notifications.length === 0) {
+      return (
+        <EmptyState className="mt-6">
+          <p className="body-copy">No notifications.</p>
+          <Link
+            to="/organizations"
+            className="body-copy mt-4 inline-block underline underline-offset-4"
+          >
+            Back to organizations
+          </Link>
+        </EmptyState>
+      );
+    }
+
+    return (
+      <>
+        {error ? <ErrorState className="mt-6">{error}</ErrorState> : null}
+        <ul className="mt-6 flex flex-col gap-3 text-(--soft-black)">
+          {notifications.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => openNotification(item)}
+                aria-label={`${item.read ? "" : "Unread: "}${item.title}. ${item.message}`}
+                className="w-full bg-(--paper) p-6 text-left inset-shadow-sm shadow-sm focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)"
+              >
+                <div className="flex justify-between gap-3">
+                  <p className="feature-copy flex items-center gap-2">
+                    {item.read ? null : (
+                      <span className="size-2 shrink-0 rounded-full bg-(--nyu-indigo)" aria-hidden="true" />
+                    )}
+                    {item.title}
+                  </p>
+                  <span className="body-copy shrink-0 opacity-60">{timeAgo(item.createdAt)}</span>
+                </div>
+                <p className={`body-copy mt-1 ${item.read ? "opacity-70" : ""}`}>{item.message}</p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
   }
 
   return (
@@ -55,6 +105,11 @@ export default function Notifications() {
         </div>
 
         <div className="mt-2 flex items-center justify-between">
+          {unreadCount > 0 ? (
+            <p className="body-copy opacity-70">{unreadCount} unread</p>
+          ) : (
+            <span />
+          )}
           {notifications.length > 0 && (
             <button
               type="button"
@@ -66,31 +121,7 @@ export default function Notifications() {
           )}
         </div>
 
-        {notifications.length === 0 ? (
-          <EmptyState className="mt-6">
-            <p className="body-copy">No notifications.</p>
-            <Link
-              to="/organizations"
-              className="body-copy mt-4 inline-block underline underline-offset-4"
-            >
-              Back to organizations
-            </Link>
-          </EmptyState>
-        ) : (
-          <div className="mt-6 flex flex-col gap-3 text-(--soft-black)">
-            {notifications.map((item) => (
-              <div key={item.id} className="bg-(--paper) p-6 inset-shadow-sm shadow-sm">
-                <div className="flex justify-between">
-                  <p className="feature-copy">{item.title}</p>
-                  <span className="body-copy opacity-60">
-                    {item.time}
-                  </span>
-                </div>
-                <p className="body-copy mt-1">{item.message}</p>
-              </div>
-            ))}
-          </div>
-        )}
+        {renderContent()}
       </div>
     </section>
   );
