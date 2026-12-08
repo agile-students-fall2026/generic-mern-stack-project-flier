@@ -10,6 +10,7 @@ import flyerRoutes from './routes/flyers.js';
 import organizationRoutes from './routes/organizations.js';
 import authRoutes from './routes/auth.js';
 import favoriteRoutes from './routes/favorites.js';
+import savedFlyerRoutes from './routes/savedFlyers.js';
 import mongoose from 'mongoose';
 import Organization from './models/Organization.js';
 
@@ -41,6 +42,7 @@ app.use('/api/flyers', flyerRoutes);
 app.use('/api/organizations', organizationRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/favorites', favoriteRoutes);
+app.use('/api/saved-flyers', savedFlyerRoutes);
 
 app.get('/', (req, res) => {
   res.send('Flier backend is running!');

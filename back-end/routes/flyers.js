@@ -7,7 +7,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = express.Router();
 
-function toFlyerResponse(doc) {
+export function toFlyerResponse(doc) {
   const flyer = doc.toJSON();
   const organization = doc.organizationId;
   const organizationId = doc.populated('organizationId');
