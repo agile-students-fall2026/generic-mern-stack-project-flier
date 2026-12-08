@@ -1,8 +1,9 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AddFlyerForm from "../components/AddFlyerForm";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useFlyers } from "../hooks/useFlyers";
 import { useOrgs } from "../hooks/useOrgs";
+import { getToken } from "../utils/auth";
 
 const primaryButton = "feature-copy flex h-fit w-full p-6 items-center justify-center rounded-xl border border-(--soft-black)/10 bg-(--paper) text-base font-semibold shadow-sm active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)";
 
@@ -28,18 +29,28 @@ function NotAnAdmin() {
 export default function AddFlyer() {
   const navigate = useNavigate();
   const { addFlyer } = useFlyers();
-  // Mock of the user's admin role until accounts come from the back end.
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { user, loading: loadingUser, error: userError } = useCurrentUser();
   const {
     organizations,
     loading: loadingOrganizations,
     error: organizationError,
-  } = useOrgs({ enabled: isAdmin });
+  } = useOrgs({ enabled: !loadingUser && Boolean(user) });
+  const userId = String(user?.id ?? user?._id ?? "");
+  const adminOrganizations = organizations.filter((organization) =>
+    organization.members?.some((member) =>
+      String(member.userId?.id ?? member.userId?._id ?? member.userId) === userId
+      && member.role === "admin"
+    )
+  );
 
   async function handlePost(values) {
     const formData = new FormData();
     formData.append("image", values.imageFile);
-    const uploadResponse = await fetch("/api/uploads", { method: "POST", body: formData });
+    const uploadResponse = await fetch("/api/uploads", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${getToken()}` },
+      body: formData,
+    });
     const uploadData = await uploadResponse.json();
     if (!uploadResponse.ok || !uploadData.url) {
       throw new Error(uploadData.error || "Could not upload flyer file.");
@@ -53,24 +64,19 @@ export default function AddFlyer() {
 
   return (
     <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_rgba(0,0,0,0.25)] mt-3 relative">
-      {/* TODO: Remove this once proper backend & role-based access control is working. */}
-      <div className="mx-auto flex w-full max-w-md justify-end absolute top-2 right-8">
-        <button
-          type="button"
-          onClick={() => setIsAdmin((current) => !current)}
-          className="body-copy text-sm text-(--soft-black)/70 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)"
-        >
-          {isAdmin ? "Switch to Student View" : "Switch to Organization Admin View"}
-        </button>
-      </div>
-
-      {isAdmin ? (
+      {loadingUser ? (
+        <p className="body-copy p-8">Loading your account…</p>
+      ) : userError ? (
+        <p role="alert" className="body-copy p-8">{userError}</p>
+      ) : user ? (
         loadingOrganizations ? (
           <p className="body-copy p-8">Loading organizations…</p>
         ) : organizationError ? (
           <p role="alert" className="body-copy p-8">{organizationError}</p>
         ) : (
-          <AddFlyerForm mode="add" organizations={organizations} onSubmit={handlePost} />
+          adminOrganizations.length > 0
+            ? <AddFlyerForm mode="add" organizations={adminOrganizations} onSubmit={handlePost} />
+            : <section className="flex flex-1 flex-col p-8 text-(--soft-black) justify-center"><div className="mx-auto w-full max-w-md"><NotAnAdmin /></div></section>
         )
       ) : (
         <section className="flex flex-1 flex-col p-8 text-(--soft-black) justify-center">

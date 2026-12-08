@@ -3,6 +3,7 @@ import { body, matchedData } from 'express-validator';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import Organization from '../models/Organization.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
@@ -23,6 +24,22 @@ export function signToken(user) {
 }
 
 const registerValidation = [
+  body('accountType')
+    .optional()
+    .isIn(['student', 'club'])
+    .withMessage('Account type must be student or club.'),
+  body('organizationName')
+    .if(body('accountType').equals('club'))
+    .isString()
+    .withMessage('Organization name must be a string.')
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage('Organization name is required.'),
+  body('organizationDescription')
+    .optional()
+    .isString()
+    .withMessage('Organization description must be a string.'),
   body('username')
     .isString()
     .withMessage('Username must be a string.')
@@ -66,6 +83,11 @@ const loginValidation = [
 
 router.post('/register', registerValidation, validate, async (req, res) => {
   const { username, email, password } = matchedData(req);
+  const accountType = req.body.accountType || 'student';
+  const organizationName = typeof req.body.organizationName === 'string' ? req.body.organizationName.trim() : '';
+  const organizationDescription = typeof req.body.organizationDescription === 'string'
+    ? req.body.organizationDescription.trim()
+    : '';
 
   try {
     const existing = await User.findOne({ email });
@@ -76,7 +98,20 @@ router.post('/register', registerValidation, validate, async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-    const user = await User.create({ username, email, password: hashedPassword });
+    const user = await User.create({ username, email, password: hashedPassword, accountType });
+    if (accountType === 'club') {
+      try {
+        await Organization.create({
+          name: organizationName,
+          email,
+          description: organizationDescription,
+          members: [{ userId: user._id, role: 'admin' }],
+        });
+      } catch (organizationError) {
+        await User.deleteOne({ _id: user._id });
+        throw organizationError;
+      }
+    }
     const token = signToken(user);
 
     return res.status(201).json({ success: true, token, user });

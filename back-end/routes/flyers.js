@@ -3,6 +3,7 @@ import { body, matchedData, param, query, validationResult } from 'express-valid
 import Flyer from '../models/Flyer.js';
 import Organization from '../models/Organization.js';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = express.Router();
 
@@ -39,8 +40,14 @@ function optionalString(field) {
     .withMessage(`${field} is required.`);
 }
 
+async function findMembership(organizationId, userId) {
+  const organization = await Organization.findById(organizationId).select('members');
+  return organization?.members.find((member) => String(member.userId) === String(userId)) ?? null;
+}
+
 router.post(
   '/',
+  requireAuth,
   requiredString('title'),
   requiredString('location'),
   requiredString('description'),
@@ -64,6 +71,10 @@ router.post(
       const organization = await Organization.findById(fields.organizationId);
       if (!organization) {
         return res.status(404).json({ success: false, message: 'Organization not found.' });
+      }
+      const membership = organization.members.find((member) => String(member.userId) === String(req.userId));
+      if (membership?.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Organization admin access is required to post flyers.' });
       }
 
       const flyer = await Flyer.create(fields);
@@ -117,6 +128,7 @@ router.get('/:id', param('id').isMongoId().withMessage('Flyer not found.'), asyn
 
 router.put(
   '/:id',
+  requireAuth,
   param('id').isMongoId().withMessage('Flyer not found.'),
   optionalString('title'),
   body('categories')
@@ -159,13 +171,24 @@ router.put(
       if (!flyer) {
         return res.status(404).json({ success: false, message: 'Flyer not found.' });
       }
+      const sourceMembership = await findMembership(flyer.organizationId, req.userId);
+      if (!sourceMembership) {
+        return res.status(403).json({ success: false, message: 'Organization membership is required to edit this flyer.' });
+      }
 
       let newOrganization;
       const organizationChanged = updates.organizationId !== undefined;
-      if (organizationChanged) {
+      if (organizationChanged && String(updates.organizationId) !== String(flyer.organizationId)) {
+        if (sourceMembership.role !== 'admin') {
+          return res.status(403).json({ success: false, message: 'Organization admin access is required to move this flyer.' });
+        }
         newOrganization = await Organization.findById(updates.organizationId);
         if (!newOrganization) {
           return res.status(404).json({ success: false, message: 'Organization not found.' });
+        }
+        const destinationMembership = newOrganization.members.find((member) => String(member.userId) === String(req.userId));
+        if (destinationMembership?.role !== 'admin') {
+          return res.status(403).json({ success: false, message: 'You must be an admin of the destination organization to move this flyer.' });
         }
       }
 
@@ -191,18 +214,23 @@ router.put(
   }
 );
 
-router.delete('/:id', param('id').isMongoId().withMessage('Flyer not found.'), async (req, res) => {
+router.delete('/:id', requireAuth, param('id').isMongoId().withMessage('Flyer not found.'), async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(404).json({ success: false, message: 'Flyer not found.' });
   }
 
   try {
-    const flyer = await Flyer.findByIdAndDelete(req.params.id);
+    const flyer = await Flyer.findById(req.params.id);
     if (!flyer) {
       return res.status(404).json({ success: false, message: 'Flyer not found.' });
     }
+    const membership = await findMembership(flyer.organizationId, req.userId);
+    if (!membership) {
+      return res.status(403).json({ success: false, message: 'Organization membership is required to delete this flyer.' });
+    }
 
+    await Flyer.deleteOne({ _id: flyer._id });
     await Organization.updateOne({ _id: flyer.organizationId }, { $pull: { flyers: flyer._id } });
 
     return res.status(200).json({ success: true, message: 'Flyer deleted successfully.' });
