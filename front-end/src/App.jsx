@@ -16,8 +16,6 @@ import FlyerDetails from './pages/FlyerDetails';
 import Profile from './pages/Profile';
 import EditProfile from './pages/EditProfile';
 import Notifications from './pages/Notifications';
-import Settings from './pages/Settings';
-import Support from './pages/Support';
 import ForgotPassword from './pages/ForgotPassword';
 
 export default function App() {
@@ -44,8 +42,6 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/edit-profile" element={<EditProfile />} />
           <Route path="/notifications" element={<Notifications />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/support" element={<Support />} />
         </Route>
       </Routes>
     </BrowserRouter>

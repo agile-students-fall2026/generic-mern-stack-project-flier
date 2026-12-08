@@ -141,7 +141,7 @@ export default function EditProfile() {
   }
 
   return (
-    <section className="mt-3 flex flex-1 flex-col rounded-t-4xl bg-(--parchment) p-6 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] sm:p-8">
+    <section className="mt-3 flex flex-1 flex-col rounded-4xl bg-(--parchment) p-8 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]">
       <div className="mx-auto flex w-full max-w-md flex-col">
         <div className="flex items-center justify-between">
           <h1 className="heading">Edit Profile</h1>
