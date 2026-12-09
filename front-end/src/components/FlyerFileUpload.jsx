@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import uploadIcon from "../assets/upload-40px-black.svg";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 export default function FlyerFileUpload({ file, onChange }) {
   const [error, setError] = useState("");
@@ -29,7 +29,7 @@ export default function FlyerFileUpload({ file, onChange }) {
       return;
     }
     if (fileToCheck.size > MAX_FILE_SIZE) {
-      setError("File must be 25 MB or smaller.");
+      setError("File must be 10 MB or smaller.");
       return;
     }
     onChange(fileToCheck);
@@ -77,7 +77,7 @@ export default function FlyerFileUpload({ file, onChange }) {
           <div className="flex flex-col items-center gap-2 p-6">
             <img src={uploadIcon} alt="" className="size-8" />
             <p className="body-copy">Choose an image or drag it here</p>
-            <p className="body-copy text-(--soft-black)/60">JPEG, PNG, GIF, or WebP<br />(up to 25 MB)</p>
+            <p className="body-copy text-(--soft-black)/60">JPEG, PNG, GIF, or WebP<br />(up to 10 MB)</p>
             <button type="button" onClick={() => fileInput.current?.click()} className="rounded-xl border border-(--soft-black)/20 px-6 py-2 body-copy">
               Browse Files
             </button>

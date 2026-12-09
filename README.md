@@ -39,13 +39,15 @@ npm run coverage # runs the tests and prints a c8 coverage report
 
 ### Image uploads
 
-Flyer images are uploaded with `POST /api/uploads` as `multipart/form-data`, with the file in a field named `image`. JPEG, PNG, GIF, and WebP images up to 5 MB are accepted. The response includes a `url` (for example `/static/uploads/flyer-123.png`) that can be saved on the flyer and used in an `<img src>`.
+Flyer, logo, and avatar images are uploaded with `POST /api/uploads` as `multipart/form-data`, with the file in a field named `image`. JPEG, PNG, GIF, and WebP images up to 10 MB are accepted.
+
+When `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are set in `back-end/.env`, files are stored in Cloudinary and the response `url` is a CDN link. Without those vars, uploads fall back to local disk (`/static/uploads/...`) for offline development only.
 
 ```
-curl -F "image=@poster.png" http://localhost:3000/api/uploads
+curl -H "Authorization: Bearer <token>" -F "image=@poster.png" http://localhost:3000/api/uploads
 ```
 
-Other routes can accept an image the same way with `upload.single("image")` from `back-end/middleware/upload.js`.
+Other routes can accept an image the same way with `upload.single("image")` and `persistUploadedImage` from `back-end/middleware/upload.js`.
 
 # Additional Information
 

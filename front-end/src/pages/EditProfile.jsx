@@ -96,7 +96,7 @@ function ProfileForm({ user }) {
         <img
           src={preview || user.profilePicture || placeholderPhoto}
           alt="Profile preview"
-          className="size-24 rounded-full border border-(--soft-black)/15 bg-(--paper) object-cover shadow-sm"
+          className="size-24 shrink-0 aspect-square overflow-hidden rounded-full border border-(--soft-black)/15 bg-(--paper) object-cover shadow-sm"
         />
         <label htmlFor="profile-picture" className="body-copy mt-3 cursor-pointer rounded-full px-4 py-2 text-(--nyu-indigo) underline underline-offset-4 hover:bg-(--paper)">
           Change photo
