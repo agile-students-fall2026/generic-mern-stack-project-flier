@@ -1,29 +1,40 @@
 import express from 'express';
 import multer from 'multer';
-import { upload, fileUrl, MAX_FILE_SIZE } from '../middleware/upload.js';
+import {
+  upload,
+  fileUrl,
+  persistUploadedImage,
+  MAX_FILE_SIZE,
+} from '../middleware/upload.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = express.Router();
 
 // POST /api/uploads
 // Send multipart/form-data with an image in a field named "image".
-// Responds with the URL to store on the flyer (e.g. flyer.image).
-router.post('/', requireAuth, upload.single('image'), (req, res) => {
-  if (!req.file) {
-    res.status(400).json({ error: 'Please upload a flyer image.' });
-    return;
+// Responds with the URL to store on the flyer/org/user (e.g. flyer.image).
+router.post(
+  '/',
+  requireAuth,
+  upload.single('image'),
+  persistUploadedImage,
+  (req, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Please upload a flyer image.' });
+      return;
+    }
+
+    res.status(201).json({
+      url: fileUrl(req.file),
+      filename: req.file.filename,
+      originalName: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+    });
   }
+);
 
-  res.status(201).json({
-    url: fileUrl(req.file),
-    filename: req.file.filename,
-    originalName: req.file.originalname,
-    mimetype: req.file.mimetype,
-    size: req.file.size,
-  });
-});
-
-// Turn Multer and file-type errors into JSON the front-end can show.
+// Turn Multer, file-type, and Cloudinary errors into JSON the front-end can show.
 // Other routes that use upload.single('image') can reuse this handler.
 export function handleUploadErrors(err, req, res, next) {
   if (err.code === 'INVALID_FILE_TYPE') {
@@ -33,6 +44,10 @@ export function handleUploadErrors(err, req, res, next) {
   if (err.code === 'LIMIT_FILE_SIZE') {
     const maxMb = MAX_FILE_SIZE / (1024 * 1024);
     res.status(413).json({ error: `Image must be ${maxMb} MB or smaller.` });
+    return;
+  }
+  if (err.code === 'CLOUDINARY_UPLOAD_FAILED') {
+    res.status(502).json({ error: 'Could not store the image. Please try again.' });
     return;
   }
   if (err instanceof multer.MulterError) {

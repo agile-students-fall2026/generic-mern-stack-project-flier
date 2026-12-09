@@ -89,7 +89,7 @@ export default function Profile() {
             <img
               src={user.profilePicture || PLACEHOLDER_PROFILE_PHOTO}
               alt=""
-              className="size-36 rounded-2xl bg-(--paper) object-cover shadow-md ring-4 ring-(--paper)"
+              className="size-36 shrink-0 aspect-square overflow-hidden rounded-2xl bg-(--paper) object-cover shadow-md ring-4 ring-(--paper)"
             />
             <h1 className="heading mt-4 text-center">{user.username}</h1>
             <p className="body-copy text-center">{user.email}</p>
