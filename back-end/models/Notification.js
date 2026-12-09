@@ -15,6 +15,7 @@ const notificationSchema = new mongoose.Schema(
     read: { type: Boolean, default: false },
     organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization' },
     flyerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Flyer' },
+    adminRequestId: { type: mongoose.Schema.Types.ObjectId },
   },
   { timestamps: true, toJSON: toJSONOptions } // automatically provides createdAt
 );

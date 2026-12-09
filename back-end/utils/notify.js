@@ -18,7 +18,7 @@ import Notification from '../models/Notification.js';
  */
 export async function notifyUsers(
   userIds,
-  { type = 'general', title, message, organizationId, flyerId } = {}
+  { type = 'general', title, message, organizationId, flyerId, adminRequestId } = {}
 ) {
   // Skip empty ids and send each user only one copy.
   const uniqueUserIds = [...new Set((userIds ?? []).filter(Boolean).map(String))];
@@ -28,7 +28,7 @@ export async function notifyUsers(
 
   try {
     return await Notification.insertMany(
-      uniqueUserIds.map(userId => ({ userId, type, title, message, organizationId, flyerId }))
+      uniqueUserIds.map(userId => ({ userId, type, title, message, organizationId, flyerId, adminRequestId }))
     );
   } catch (err) {
     console.error('notifyUsers failed:', err);

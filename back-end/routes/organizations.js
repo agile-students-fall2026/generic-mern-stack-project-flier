@@ -4,6 +4,7 @@ import Organization from '../models/Organization.js';
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { notifyUsers } from '../utils/notify.js';
 
 const router = express.Router();
 
@@ -76,6 +77,16 @@ router.post('/:id/admin-requests', requireAuth, async (req, res) => {
     organization.adminRequests.push({ userId: req.userId, status: 'pending' });
     await organization.save();
     const request = organization.adminRequests[organization.adminRequests.length - 1];
+    const adminIds = organization.members
+      .filter((member) => member.role === 'admin')
+      .map((member) => member.userId);
+    await notifyUsers(adminIds, {
+      type: 'admin_request',
+      title: 'Admin Access Requested',
+      message: `A member requested admin access to ${organization.name}.`,
+      organizationId: organization._id,
+      adminRequestId: request._id,
+    });
     return res.status(201).json({ success: true, request });
   } catch (err) {
     console.error('POST /api/organizations/:id/admin-requests failed:', err);
@@ -146,13 +157,23 @@ router.patch('/:id/admin-requests/:requestId', requireAuth, async (req, res) => 
     await organization.save();
 
     const approved = req.body.status === 'approved';
-    await Notification.create({
-      userId: request.userId,
+    try {
+      await Notification.deleteMany({
+        type: 'admin_request',
+        organizationId: organization._id,
+        adminRequestId: request._id,
+      });
+    } catch (err) {
+      console.error('Could not clear resolved admin request notifications:', err);
+    }
+    await notifyUsers([request.userId], {
+      type: 'admin_response',
       title: approved ? 'Admin Request Approved' : 'Admin Request Rejected',
       message: approved
         ? `You are now an admin of ${organization.name}.`
         : `Your request to become an admin of ${organization.name} was declined.`,
       organizationId: organization._id,
+      adminRequestId: request._id,
     });
 
     return res.status(200).json({ success: true, status: request.status });
