@@ -77,9 +77,6 @@ export default function Login() {
                   />
                   <span>Stay signed in?</span>
                 </label>
-                <Link to="/forgot-password" className="body-copy text-(--nyu-indigo) underline">
-                  Forgot password?
-                </Link>
               </div>
 
               {error && <p role="alert" className="body-copy text-red-950">{error}</p>}

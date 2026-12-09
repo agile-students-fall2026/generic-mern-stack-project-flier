@@ -35,7 +35,7 @@ function EditFlyerPanel({ flyer, updateFlyer }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3 relative">
+    <div className="relative mt-3 flex flex-1 flex-col rounded-4xl bg-(--parchment) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]">
       <AddFlyerForm
         mode="edit"
         heading="Edit Details"
