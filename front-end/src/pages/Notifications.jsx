@@ -1,13 +1,17 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import arrowBack from "../assets/arrow-back-40px.svg";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 import { useNotifications } from "../hooks/useNotifications";
+import { getToken } from "../utils/auth";
 import { timeAgo } from "../utils/timeAgo";
 
 export default function Notifications() {
   const navigate = useNavigate();
-  const { notifications, unreadCount, markRead, clearAll, loading, error, isSignedIn } =
+  const { notifications, unreadCount, markRead, dismissNotification, clearAll, loading, error, isSignedIn } =
     useNotifications();
+  const [requestBusy, setRequestBusy] = useState("");
+  const [requestError, setRequestError] = useState("");
 
   function goBack() {
     if (window.history.state && window.history.state.idx > 0) {
@@ -22,6 +26,36 @@ export default function Notifications() {
     markRead(item.id);
     if (item.flyerId) {
       navigate(`/flyer/${item.flyerId}`);
+    }
+  }
+
+  async function resolveAdminRequest(item, status) {
+    const requestKey = `${item.organizationId}:${item.adminRequestId}`;
+    setRequestError("");
+    setRequestBusy(requestKey);
+    try {
+      const response = await fetch(
+        `/api/organizations/${encodeURIComponent(item.organizationId)}/admin-requests/${encodeURIComponent(item.adminRequestId)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getToken()}`,
+          },
+          body: JSON.stringify({ status }),
+        },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Could not update the admin request.");
+      }
+      dismissNotification(item.id);
+    } catch (resolveError) {
+      setRequestError(resolveError instanceof TypeError
+        ? "We're having trouble connecting. Please try again in a moment."
+        : resolveError.message || "Could not update the admin request.");
+    } finally {
+      setRequestBusy("");
     }
   }
 
@@ -62,14 +96,15 @@ export default function Notifications() {
     return (
       <>
         {error ? <ErrorState className="mt-6">{error}</ErrorState> : null}
+        {requestError ? <ErrorState className="mt-6">{requestError}</ErrorState> : null}
         <ul className="mt-6 flex flex-col gap-3 text-(--soft-black)">
           {notifications.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className="bg-(--paper) inset-shadow-sm shadow-sm">
               <button
                 type="button"
                 onClick={() => openNotification(item)}
                 aria-label={`${item.read ? "" : "Unread: "}${item.title}. ${item.message}`}
-                className="w-full bg-(--paper) p-6 text-left inset-shadow-sm shadow-sm focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)"
+                className="w-full p-6 text-left focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)"
               >
                 <div className="flex justify-between gap-3">
                   <p className="feature-copy flex items-center gap-2">
@@ -82,6 +117,26 @@ export default function Notifications() {
                 </div>
                 <p className={`body-copy mt-1 ${item.read ? "opacity-70" : ""}`}>{item.message}</p>
               </button>
+              {item.type === "admin_request" && item.organizationId && item.adminRequestId ? (
+                <div className="flex justify-end gap-2 px-6 pb-5">
+                  <button
+                    type="button"
+                    disabled={requestBusy !== ""}
+                    onClick={() => resolveAdminRequest(item, "rejected")}
+                    className="body-copy rounded-lg border border-(--soft-black)/20 px-3 py-2 disabled:opacity-50"
+                  >
+                    {requestBusy === `${item.organizationId}:${item.adminRequestId}` ? "Saving…" : "Reject"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={requestBusy !== ""}
+                    onClick={() => resolveAdminRequest(item, "approved")}
+                    className="body-copy rounded-lg bg-(--nyu-indigo) px-3 py-2 text-(--paper) disabled:opacity-50"
+                  >
+                    {requestBusy === `${item.organizationId}:${item.adminRequestId}` ? "Saving…" : "Approve"}
+                  </button>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

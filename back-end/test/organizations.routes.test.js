@@ -14,6 +14,7 @@ const newId = () => new mongoose.Types.ObjectId().toString();
 const ids = {
   admin: newId(),
   member: newId(),
+  otherAdmin: newId(),
   outsider: newId(),
   organization: newId(),
   request: newId(),
@@ -28,19 +29,25 @@ const originals = {
   organizationCreate: Organization.create,
   userExists: User.exists,
   userFindById: User.findById,
-  notificationCreate: Notification.create,
+  notificationInsertMany: Notification.insertMany,
+  notificationDeleteMany: Notification.deleteMany,
   consoleError: console.error,
 };
 
 let organizations;
 let notifications;
+let clearedNotificationFilter;
 let failSave;
 let failNotification;
 
 function makeOrganization({
   id = ids.organization,
   name = 'NYU Tech Club',
-  members = [{ userId: ids.admin, role: 'admin' }, { userId: ids.member, role: 'viewer' }],
+  members = [
+    { userId: ids.admin, role: 'admin' },
+    { userId: ids.otherAdmin, role: 'admin' },
+    { userId: ids.member, role: 'viewer' },
+  ],
   requests = [],
 } = {}) {
   const organization = new Organization({
@@ -62,6 +69,7 @@ function resetDatabase() {
   failSave = false;
   failNotification = false;
   notifications = [];
+  clearedNotificationFilter = null;
   organizations = {
     [ids.organization]: makeOrganization({
       requests: [{
@@ -75,12 +83,22 @@ function resetDatabase() {
 
   Organization.findById = async id => organizations[String(id)] ?? null;
   Organization.create = async fields => makeOrganization({ ...fields, id: newId() });
-  User.exists = async ({ _id }) => ([ids.admin, ids.member, ids.outsider].includes(String(_id)) ? { _id } : null);
+  User.exists = async ({ _id }) => ([ids.admin, ids.otherAdmin, ids.member, ids.outsider].includes(String(_id)) ? { _id } : null);
   User.findById = async id => (String(id) === ids.outsider ? null : { _id: id });
-  Notification.create = async notification => {
+  Notification.insertMany = async notificationDocs => {
     if (failNotification) throw new Error('database unavailable');
-    notifications.push(notification);
-    return notification;
+    notifications.push(...notificationDocs);
+    return notificationDocs;
+  };
+  Notification.deleteMany = async filter => {
+    clearedNotificationFilter = filter;
+    const before = notifications.length;
+    notifications = notifications.filter(notification =>
+      String(notification.organizationId) !== String(filter.organizationId)
+      || String(notification.adminRequestId) !== String(filter.adminRequestId)
+      || notification.type !== filter.type
+    );
+    return { deletedCount: before - notifications.length };
   };
   console.error = () => {};
 }
@@ -97,7 +115,8 @@ describe('Organization API Routes', () => {
     Organization.create = originals.organizationCreate;
     User.exists = originals.userExists;
     User.findById = originals.userFindById;
-    Notification.create = originals.notificationCreate;
+    Notification.insertMany = originals.notificationInsertMany;
+    Notification.deleteMany = originals.notificationDeleteMany;
     console.error = originals.consoleError;
   });
 
@@ -143,6 +162,11 @@ describe('Organization API Routes', () => {
       expect(response).to.have.status(201);
       expect(response.body.request.status).to.equal('pending');
       expect(String(response.body.request.userId)).to.equal(ids.member);
+      expect(notifications).to.have.lengthOf(2);
+      expect(notifications.map(notification => String(notification.userId))).to.have.members([ids.admin, ids.otherAdmin]);
+      expect(notifications.every(notification => notification.type === 'admin_request')).to.equal(true);
+      const savedRequestId = response.body.request.id ?? response.body.request._id;
+      expect(notifications.every(notification => String(notification.adminRequestId) === String(savedRequestId))).to.equal(true);
     });
 
     it('returns an existing request instead of creating a duplicate', async () => {
@@ -210,7 +234,10 @@ describe('Organization API Routes', () => {
       expect(organizations[ids.organization].members.find(member => String(member.userId) === ids.member).role)
         .to.equal('admin');
       expect(notifications[0].title).to.equal('Admin Request Approved');
+      expect(notifications[0].type).to.equal('admin_response');
       expect(String(notifications[0].userId)).to.equal(ids.member);
+      expect(clearedNotificationFilter).to.include({ type: 'admin_request' });
+      expect(String(clearedNotificationFilter.adminRequestId)).to.equal(ids.request);
     });
 
     it('rejects a request and sends the requester a notification', async () => {

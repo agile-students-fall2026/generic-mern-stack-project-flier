@@ -65,6 +65,10 @@ export function useNotifications() {
     );
   }
 
+  function dismissNotification(id) {
+    setNotifications((current) => current.filter((notification) => notification.id !== id));
+  }
+
   async function markRead(id) {
     const notification = notifications.find((item) => item.id === id);
     if (!token || !notification || notification.read) {
@@ -125,7 +129,7 @@ export function useNotifications() {
     }
   }, [unreadCount, loading]);
 
-  return { notifications, unreadCount, markRead, clearAll, loading, error, isSignedIn: Boolean(token) };
+  return { notifications, unreadCount, markRead, dismissNotification, clearAll, loading, error, isSignedIn: Boolean(token) };
 }
 
 // Unread count for the header's bell dot. Re-checks when the page changes (pathname),
