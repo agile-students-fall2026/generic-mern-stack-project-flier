@@ -1,0 +1,276 @@
+import { use, expect } from 'chai';
+import { default as chaiHttp, request } from 'chai-http';
+import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
+import app from '../app.js';
+import Notification from '../models/Notification.js';
+import Organization from '../models/Organization.js';
+import User from '../models/User.js';
+
+use(chaiHttp);
+
+const SECRET = 'test-jwt-secret';
+const newId = () => new mongoose.Types.ObjectId().toString();
+const ids = {
+  admin: newId(),
+  member: newId(),
+  outsider: newId(),
+  organization: newId(),
+  request: newId(),
+};
+
+const auth = userId => ({
+  Authorization: `Bearer ${jwt.sign({ sub: userId }, SECRET)}`,
+});
+
+const originals = {
+  organizationFindById: Organization.findById,
+  organizationCreate: Organization.create,
+  userExists: User.exists,
+  userFindById: User.findById,
+  notificationCreate: Notification.create,
+  consoleError: console.error,
+};
+
+let organizations;
+let notifications;
+let failSave;
+let failNotification;
+
+function makeOrganization({
+  id = ids.organization,
+  name = 'NYU Tech Club',
+  members = [{ userId: ids.admin, role: 'admin' }, { userId: ids.member, role: 'viewer' }],
+  requests = [],
+} = {}) {
+  const organization = new Organization({
+    _id: id,
+    name,
+    email: 'techclub@nyu.edu',
+    members,
+    adminRequests: requests,
+  });
+  organization.save = async () => {
+    if (failSave) throw new Error('database unavailable');
+    return organization;
+  };
+  organization.populate = async () => organization;
+  return organization;
+}
+
+function resetDatabase() {
+  failSave = false;
+  failNotification = false;
+  notifications = [];
+  organizations = {
+    [ids.organization]: makeOrganization({
+      requests: [{
+        _id: ids.request,
+        userId: ids.member,
+        status: 'pending',
+        createdAt: new Date('2026-12-01T12:00:00Z'),
+      }],
+    }),
+  };
+
+  Organization.findById = async id => organizations[String(id)] ?? null;
+  Organization.create = async fields => makeOrganization({ ...fields, id: newId() });
+  User.exists = async ({ _id }) => ([ids.admin, ids.member, ids.outsider].includes(String(_id)) ? { _id } : null);
+  User.findById = async id => (String(id) === ids.outsider ? null : { _id: id });
+  Notification.create = async notification => {
+    if (failNotification) throw new Error('database unavailable');
+    notifications.push(notification);
+    return notification;
+  };
+  console.error = () => {};
+}
+
+describe('Organization API Routes', () => {
+  before(() => {
+    process.env.JWT_SECRET = SECRET;
+  });
+
+  beforeEach(resetDatabase);
+
+  afterEach(() => {
+    Organization.findById = originals.organizationFindById;
+    Organization.create = originals.organizationCreate;
+    User.exists = originals.userExists;
+    User.findById = originals.userFindById;
+    Notification.create = originals.notificationCreate;
+    console.error = originals.consoleError;
+  });
+
+  describe('POST /api/organizations', () => {
+    it('creates an organization with its creator as admin', async () => {
+      const response = await request.execute(app)
+        .post('/api/organizations')
+        .set(auth(ids.admin))
+        .send({ name: ' New Club ', email: 'new@nyu.edu' });
+
+      expect(response).to.have.status(201);
+      expect(response.body.organization.members[0]).to.include({ role: 'admin' });
+      expect(String(response.body.organization.members[0].userId)).to.equal(ids.admin);
+    });
+
+    it('rejects missing organization name or email', async () => {
+      const response = await request.execute(app)
+        .post('/api/organizations')
+        .set(auth(ids.admin))
+        .send({ name: 'Club' });
+
+      expect(response).to.have.status(400);
+    });
+
+    it('rejects a creator account that no longer exists', async () => {
+      const response = await request.execute(app)
+        .post('/api/organizations')
+        .set(auth(ids.outsider))
+        .send({ name: 'Club', email: 'club@nyu.edu' });
+
+      expect(response).to.have.status(401);
+    });
+  });
+
+  describe('POST /api/organizations/:id/admin-requests', () => {
+    it('creates one request for a non-admin member', async () => {
+      organizations[ids.organization].adminRequests.splice(0);
+
+      const response = await request.execute(app)
+        .post(`/api/organizations/${ids.organization}/admin-requests`)
+        .set(auth(ids.member));
+
+      expect(response).to.have.status(201);
+      expect(response.body.request.status).to.equal('pending');
+      expect(String(response.body.request.userId)).to.equal(ids.member);
+    });
+
+    it('returns an existing request instead of creating a duplicate', async () => {
+      const response = await request.execute(app)
+        .post(`/api/organizations/${ids.organization}/admin-requests`)
+        .set(auth(ids.member));
+
+      expect(response).to.have.status(200);
+      expect(response.body.request._id).to.equal(ids.request);
+    });
+
+    it('rejects requests from an organization admin', async () => {
+      const response = await request.execute(app)
+        .post(`/api/organizations/${ids.organization}/admin-requests`)
+        .set(auth(ids.admin));
+
+      expect(response).to.have.status(409);
+    });
+
+    it('returns 400 for an invalid organization ID', async () => {
+      const response = await request.execute(app)
+        .post('/api/organizations/not-an-id/admin-requests')
+        .set(auth(ids.member));
+
+      expect(response).to.have.status(400);
+    });
+  });
+
+  describe('GET /api/organizations/:id/admin-requests', () => {
+    it('returns only pending requests to an admin', async () => {
+      organizations[ids.organization].adminRequests.push({
+        userId: ids.outsider,
+        status: 'rejected',
+      });
+
+      const response = await request.execute(app)
+        .get(`/api/organizations/${ids.organization}/admin-requests`)
+        .set(auth(ids.admin));
+
+      expect(response).to.have.status(200);
+      expect(response.body.requests).to.have.lengthOf(1);
+      expect(response.body.requests[0].status).to.equal('pending');
+    });
+
+    it('returns only the signed-in user’s requests to non-admins', async () => {
+      const response = await request.execute(app)
+        .get(`/api/organizations/${ids.organization}/admin-requests`)
+        .set(auth(ids.member));
+
+      expect(response).to.have.status(200);
+      expect(response.body.requests).to.have.lengthOf(1);
+      expect(String(response.body.requests[0].userId)).to.equal(ids.member);
+    });
+  });
+
+  describe('PATCH /api/organizations/:id/admin-requests/:requestId', () => {
+    it('approves a request, grants admin access, and notifies the requester', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}/admin-requests/${ids.request}`)
+        .set(auth(ids.admin))
+        .send({ status: 'approved' });
+
+      expect(response).to.have.status(200);
+      expect(response.body.status).to.equal('approved');
+      expect(organizations[ids.organization].members.find(member => String(member.userId) === ids.member).role)
+        .to.equal('admin');
+      expect(notifications[0].title).to.equal('Admin Request Approved');
+      expect(String(notifications[0].userId)).to.equal(ids.member);
+    });
+
+    it('rejects a request and sends the requester a notification', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}/admin-requests/${ids.request}`)
+        .set(auth(ids.admin))
+        .send({ status: 'rejected' });
+
+      expect(response).to.have.status(200);
+      expect(response.body.status).to.equal('rejected');
+      expect(notifications[0].title).to.equal('Admin Request Rejected');
+    });
+
+    it('allows only an organization admin to resolve requests', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}/admin-requests/${ids.request}`)
+        .set(auth(ids.member))
+        .send({ status: 'approved' });
+
+      expect(response).to.have.status(403);
+    });
+
+    it('rejects invalid resolution statuses', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}/admin-requests/${ids.request}`)
+        .set(auth(ids.admin))
+        .send({ status: 'pending' });
+
+      expect(response).to.have.status(400);
+    });
+  });
+
+  describe('PATCH /api/organizations/:id', () => {
+    it('updates an organization for an admin', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin))
+        .send({ name: '  New Club Name  ', description: 'Updated description' });
+
+      expect(response).to.have.status(200);
+      expect(response.body.organization.name).to.equal('New Club Name');
+      expect(response.body.organization.description).to.equal('Updated description');
+    });
+
+    it('denies updates from non-admin members', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.member))
+        .send({ name: 'New Club Name' });
+
+      expect(response).to.have.status(403);
+    });
+
+    it('rejects an empty organization name', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin))
+        .send({ name: ' ' });
+
+      expect(response).to.have.status(400);
+    });
+  });
+});
