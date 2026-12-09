@@ -3,6 +3,8 @@ import { default as chaiHttp, request } from 'chai-http';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import app from '../app.js';
+import Notification from '../models/Notification.js';
+import Organization from '../models/Organization.js';
 import User from '../models/User.js';
 
 use(chaiHttp);
@@ -13,6 +15,8 @@ const validUser = { username: 'testuser', email: 'test@example.com', password: '
 // The User model is stubbed so these tests never touch the real database.
 describe('Auth API Routes', () => {
   const { findOne, findById, create, exists } = User;
+  const originalOrganizationFind = Organization.find;
+  const originalNotificationDeleteMany = Notification.deleteMany;
   const { error } = console;
   let createdWith;
 
@@ -32,6 +36,8 @@ describe('Auth API Routes', () => {
 
   afterEach(() => {
     Object.assign(User, { findOne, findById, create, exists });
+    Organization.find = originalOrganizationFind;
+    Notification.deleteMany = originalNotificationDeleteMany;
     console.error = error;
   });
 
@@ -197,6 +203,135 @@ describe('Auth API Routes', () => {
       const res = await me(jwt.sign({ sub: 'someone-else' }, SECRET));
 
       expect(res).to.have.status(401);
+    });
+  });
+
+  describe('PATCH /api/auth/profile', () => {
+    let storedUser;
+    const updateProfile = body => request.execute(app)
+      .patch('/api/auth/profile')
+      .set('Authorization', `Bearer ${jwt.sign({ sub: String(storedUser._id) }, SECRET)}`)
+      .send(body);
+
+    beforeEach(() => {
+      storedUser = new User(validUser);
+      storedUser.save = async () => storedUser;
+      User.findById = async id => (String(id) === String(storedUser._id) ? storedUser : null);
+      User.exists = async ({ _id }) => (String(_id) === String(storedUser._id) ? { _id } : null);
+      User.findOne = async () => null;
+    });
+
+    it('updates and normalizes the signed-in user’s profile fields', async () => {
+      const response = await updateProfile({
+        username: '  New Name  ',
+        email: '  NEW@EXAMPLE.COM ',
+        profilePicture: '/static/new-avatar.png',
+      });
+
+      expect(response).to.have.status(200);
+      expect(response.body.user).to.include({
+        username: 'New Name',
+        email: 'new@example.com',
+        profilePicture: '/static/new-avatar.png',
+      });
+    });
+
+    it('rejects empty profile updates', async () => {
+      const response = await updateProfile({ username: '  ' });
+
+      expect(response).to.have.status(400);
+      expect(response.body.message).to.equal('Username cannot be empty.');
+    });
+
+    it('rejects invalid email addresses', async () => {
+      const response = await updateProfile({ email: 'invalid' });
+
+      expect(response).to.have.status(400);
+      expect(response.body.message).to.equal('Enter a valid email address.');
+    });
+
+    it('requires at least one profile field', async () => {
+      const response = await updateProfile({});
+
+      expect(response).to.have.status(400);
+      expect(response.body.message).to.equal('Provide a profile field to update.');
+    });
+
+    it('rejects a username already used by another account', async () => {
+      User.findOne = async () => ({ username: 'taken-name', email: 'other@example.com' });
+
+      const response = await updateProfile({ username: 'taken-name' });
+
+      expect(response).to.have.status(409);
+      expect(response.body.message).to.equal('That username is already taken.');
+    });
+
+    it('returns 404 when the user cannot be found', async () => {
+      User.findById = async () => null;
+
+      const response = await updateProfile({ username: 'New Name' });
+
+      expect(response).to.have.status(404);
+    });
+  });
+
+  describe('DELETE /api/auth/me', () => {
+    it('cleans up memberships, admin requests, and notifications before deleting the user', async () => {
+      const adminUser = new User(validUser);
+      let userDeleted = false;
+      adminUser.deleteOne = async () => { userDeleted = true; };
+      User.findById = async () => adminUser;
+      User.exists = async ({ _id }) => (String(_id) === String(adminUser._id) ? { _id } : null);
+
+      const organizationWithRemainingMembers = new Organization({
+        name: 'Club One',
+        email: 'one@nyu.edu',
+        members: [
+          { userId: adminUser._id, role: 'admin' },
+          { userId: new User(validUser)._id, role: 'viewer' },
+        ],
+        adminRequests: [
+          { userId: adminUser._id, status: 'pending' },
+          { userId: new User(validUser)._id, status: 'rejected', resolvedBy: adminUser._id },
+        ],
+      });
+      let savedOrganization = false;
+      organizationWithRemainingMembers.save = async () => { savedOrganization = true; };
+      const organizationWithoutMembers = new Organization({
+        name: 'Club Two',
+        email: 'two@nyu.edu',
+        members: [{ userId: adminUser._id, role: 'admin' }],
+      });
+      organizationWithoutMembers.save = async () => {};
+
+      Organization.find = async () => [organizationWithRemainingMembers, organizationWithoutMembers];
+      let notificationDeleteFilter;
+      Notification.deleteMany = async filter => { notificationDeleteFilter = filter; };
+
+      const response = await request.execute(app)
+        .delete('/api/auth/me')
+        .set('Authorization', `Bearer ${jwt.sign({ sub: String(adminUser._id) }, SECRET)}`);
+
+      expect(response).to.have.status(200);
+      expect(userDeleted).to.equal(true);
+      expect(savedOrganization).to.equal(true);
+      expect(organizationWithRemainingMembers.members[0].role).to.equal('admin');
+      expect(organizationWithRemainingMembers.adminRequests).to.have.lengthOf(1);
+      expect(organizationWithRemainingMembers.adminRequests[0].resolvedBy).to.equal(null);
+      expect(organizationWithoutMembers.members).to.have.lengthOf(0);
+      expect(String(notificationDeleteFilter.userId)).to.equal(String(adminUser._id));
+    });
+
+    it('returns 401 when the account no longer exists', async () => {
+      const userId = new User(validUser)._id;
+      User.exists = async ({ _id }) => (String(_id) === String(userId) ? { _id } : null);
+      User.findById = async () => null;
+
+      const response = await request.execute(app)
+        .delete('/api/auth/me')
+        .set('Authorization', `Bearer ${jwt.sign({ sub: String(userId) }, SECRET)}`);
+
+      expect(response).to.have.status(401);
     });
   });
 });
