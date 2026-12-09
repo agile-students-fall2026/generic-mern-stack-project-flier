@@ -1,5 +1,11 @@
 import { expect } from 'chai';
-import { imageFileFilter, makeFilename, fileUrl, ALLOWED_TYPES } from '../middleware/upload.js';
+import {
+  imageFileFilter,
+  makeFilename,
+  fileUrl,
+  ALLOWED_TYPES,
+  isCloudinaryConfigured,
+} from '../middleware/upload.js';
 import { handleUploadErrors } from '../routes/uploads.js';
 
 // Builds a fake Express response object that records what the handler sent.
@@ -47,8 +53,48 @@ describe('Upload middleware', () => {
   });
 
   describe('fileUrl()', () => {
-    it('points at the static uploads folder', () => {
+    it('points at the static uploads folder for local files', () => {
       expect(fileUrl({ filename: 'flyer-1.png' })).to.equal('/static/uploads/flyer-1.png');
+    });
+
+    it('prefers a Cloudinary secure_url when present', () => {
+      expect(
+        fileUrl({
+          filename: 'flier/flyer-1',
+          secure_url: 'https://res.cloudinary.com/demo/image/upload/flier/flyer-1.png',
+        })
+      ).to.equal('https://res.cloudinary.com/demo/image/upload/flier/flyer-1.png');
+    });
+  });
+
+  describe('isCloudinaryConfigured()', () => {
+    const previous = {
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      apiSecret: process.env.CLOUDINARY_API_SECRET,
+    };
+
+    afterEach(() => {
+      if (previous.cloudName === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
+      else process.env.CLOUDINARY_CLOUD_NAME = previous.cloudName;
+      if (previous.apiKey === undefined) delete process.env.CLOUDINARY_API_KEY;
+      else process.env.CLOUDINARY_API_KEY = previous.apiKey;
+      if (previous.apiSecret === undefined) delete process.env.CLOUDINARY_API_SECRET;
+      else process.env.CLOUDINARY_API_SECRET = previous.apiSecret;
+    });
+
+    it('is false when any credential is missing', () => {
+      delete process.env.CLOUDINARY_CLOUD_NAME;
+      delete process.env.CLOUDINARY_API_KEY;
+      delete process.env.CLOUDINARY_API_SECRET;
+      expect(isCloudinaryConfigured()).to.equal(false);
+    });
+
+    it('is true when all three credentials are set', () => {
+      process.env.CLOUDINARY_CLOUD_NAME = 'demo';
+      process.env.CLOUDINARY_API_KEY = 'key';
+      process.env.CLOUDINARY_API_SECRET = 'secret';
+      expect(isCloudinaryConfigured()).to.equal(true);
     });
   });
 
@@ -66,7 +112,15 @@ describe('Upload middleware', () => {
       const err = Object.assign(new Error('too big'), { code: 'LIMIT_FILE_SIZE' });
       handleUploadErrors(err, {}, res, () => {});
       expect(res.statusCode).to.equal(413);
-      expect(res.body.error).to.include('25 MB');
+      expect(res.body.error).to.include('10 MB');
+    });
+
+    it('sends 502 when Cloudinary upload fails', () => {
+      const res = fakeResponse();
+      const err = Object.assign(new Error('upstream'), { code: 'CLOUDINARY_UPLOAD_FAILED' });
+      handleUploadErrors(err, {}, res, () => {});
+      expect(res.statusCode).to.equal(502);
+      expect(res.body.error).to.include('Could not store the image');
     });
 
     it('passes unrelated errors on to Express', () => {

@@ -24,9 +24,18 @@ const tinyPng = Buffer.from(
 describe('POST /api/uploads', () => {
   const savedFiles = [];
   const { exists } = User;
+  const previousCloudinary = {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
+  };
 
   before(() => {
     process.env.JWT_SECRET = SECRET;
+    // Force local-disk fallback so these tests never call Cloudinary.
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    delete process.env.CLOUDINARY_API_KEY;
+    delete process.env.CLOUDINARY_API_SECRET;
     // requireAuth checks that the signed-in user still exists; fake it so no database is needed.
     User.exists = async () => ({ _id: 'upload-test-user' });
   });
@@ -34,6 +43,21 @@ describe('POST /api/uploads', () => {
   // Delete anything the tests uploaded so public/uploads stays clean.
   after(() => {
     User.exists = exists;
+    if (previousCloudinary.cloudName === undefined) {
+      delete process.env.CLOUDINARY_CLOUD_NAME;
+    } else {
+      process.env.CLOUDINARY_CLOUD_NAME = previousCloudinary.cloudName;
+    }
+    if (previousCloudinary.apiKey === undefined) {
+      delete process.env.CLOUDINARY_API_KEY;
+    } else {
+      process.env.CLOUDINARY_API_KEY = previousCloudinary.apiKey;
+    }
+    if (previousCloudinary.apiSecret === undefined) {
+      delete process.env.CLOUDINARY_API_SECRET;
+    } else {
+      process.env.CLOUDINARY_API_SECRET = previousCloudinary.apiSecret;
+    }
     savedFiles
       .filter(Boolean)
       .forEach(name => fs.rmSync(path.join(UPLOAD_DIR, name), { force: true }));
@@ -112,6 +136,6 @@ describe('POST /api/uploads', () => {
       .attach('image', tooBig, { filename: 'huge.png', contentType: 'image/png' });
 
     expect(res).to.have.status(413);
-    expect(res.body.error).to.include('25 MB');
+    expect(res.body.error).to.include('10 MB');
   });
 });
