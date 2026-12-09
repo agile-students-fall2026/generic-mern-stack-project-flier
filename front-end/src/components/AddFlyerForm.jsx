@@ -126,7 +126,7 @@ export default function AddFlyerForm({ organizations = [], onSubmit, mode = "add
           <textarea value={inputs.description} onChange={(e) => setField("description", e.target.value)} className={inputClass} rows={4} placeholder="The next big event!" required />
         </label>
 
-        {(formError || notice) && <p role={formError ? "alert" : "status"} className="body-copy text-sm text-red-950">{formError || notice}</p>}
+        {(formError || notice) && <p role={formError ? "alert" : "status"} className={`body-copy text-sm ${formError ? "text-red-950" : "text-(--nyu-indigo)"}`}>{formError || notice}</p>}
         <button type="submit" disabled={submitting} className="subheading mt-2 flex w-full items-center justify-center rounded-2xl py-2 bg-(--nyu-indigo) text-(--paper) shadow-md disabled:opacity-60 inset-shadow-sm">
           {submitting ? "Saving…" : submitLabel || (mode === "edit" ? "Save" : "Post!")}
         </button>

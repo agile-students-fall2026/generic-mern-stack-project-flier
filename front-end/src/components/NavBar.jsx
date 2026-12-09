@@ -29,7 +29,7 @@ export default function NavBar() {
           <img
             src={user?.profilePicture || PLACEHOLDER_PROFILE_PHOTO}
             alt="Profile"
-            className="rounded-full border-2 border-(--soft-black) object-cover"
+            className="size-10 rounded-full border-2 border-(--soft-black) object-cover"
           />
         </NavLink>
       </div>

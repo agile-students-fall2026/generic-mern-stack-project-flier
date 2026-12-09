@@ -29,7 +29,7 @@ function NotAnAdmin() {
 export default function AddFlyer() {
   const navigate = useNavigate();
   const { addFlyer } = useFlyers();
-  const { user, loading: loadingUser, error: userError } = useCurrentUser();
+  const { user, loading: loadingUser, error: userError, signedOut } = useCurrentUser();
   const {
     organizations,
     loading: loadingOrganizations,
@@ -63,11 +63,22 @@ export default function AddFlyer() {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-(--parchment) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3 relative">
+    <div className="relative mt-3 flex flex-1 flex-col rounded-4xl bg-(--parchment) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]">
       {loadingUser ? (
         <p className="body-copy p-8">Loading your account…</p>
       ) : userError ? (
         <p role="alert" className="body-copy p-8">{userError}</p>
+      ) : signedOut ? (
+        <section className="flex flex-1 flex-col justify-center p-8 text-(--soft-black)">
+          <div className="mx-auto w-full max-w-md">
+            <h1 className="heading">Sign in to post a flyer</h1>
+            <p className="feature-copy mt-2">Organization admins can post flyers after signing in.</p>
+            <div className="mt-8 flex flex-col gap-4">
+              <Link to="/login" className={primaryButton}>Log in</Link>
+              <Link to="/register" className={primaryButton}>Create an account</Link>
+            </div>
+          </div>
+        </section>
       ) : user ? (
         loadingOrganizations ? (
           <p className="body-copy p-8">Loading organizations…</p>

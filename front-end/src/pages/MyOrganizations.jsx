@@ -44,7 +44,7 @@ export default function MyOrganizations() {
           body: uploadData,
         });
         const uploaded = await uploadResponse.json();
-        if (!uploadResponse.ok || !uploaded.url) throw new Error(uploaded.error || "Could not upload logo.");
+        if (!uploadResponse.ok || !uploaded.url) { throw new Error(uploaded.error || "Could not upload logo."); }
         logo = uploaded.url;
       }
 
@@ -62,7 +62,7 @@ export default function MyOrganizations() {
         }),
       });
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.message || "Could not create organization.");
+      if (!response.ok || !data.success) { throw new Error(data.message || "Could not create organization."); }
 
       form.reset();
       setLogoFileName("");
@@ -78,7 +78,7 @@ export default function MyOrganizations() {
   }
 
   return (
-    <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-28 text-(--soft-black) rounded-t-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
+    <section className="mt-3 flex flex-1 flex-col rounded-4xl bg-(--parchment) p-8 pb-28 text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]">
       <div className="mx-auto flex w-full max-w-md flex-col">
         <div className="flex items-center gap-2 justify-between">
           <h1 className="heading">My Organizations</h1>

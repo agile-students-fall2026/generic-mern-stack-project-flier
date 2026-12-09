@@ -40,7 +40,7 @@ function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
 
   async function loadRequests() {
     const token = getToken();
-    if (!token) return;
+    if (!token) { return; }
     setRequestsLoading(true);
     setRequestsError("");
     try {

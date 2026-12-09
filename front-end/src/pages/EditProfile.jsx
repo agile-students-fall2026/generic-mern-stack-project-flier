@@ -4,8 +4,8 @@ import { ErrorState, LoadingState } from "../components/LoadingState";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { getToken, updateCurrentUser } from "../utils/auth";
 import arrowBack from "../assets/arrow-back-40px.svg";
+import PLACEHOLDER_PROFILE_PHOTO from "../assets/profile-placeholder.svg";
 
-const placeholderPhoto = "https://picsum.photos/seed/flier-profile/320/320";
 const inputClass = "w-full rounded-xl bg-(--paper) px-4 py-3 body-copy text-(--soft-black) inset-shadow-sm shadow-md focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)";
 
 function ProfileForm({ user }) {
@@ -94,7 +94,7 @@ function ProfileForm({ user }) {
     <form onSubmit={handleSave} className="mt-6 rounded-3xl bg-(--parchment) p-5 shadow-md ring-1 ring-(--soft-black)/5 sm:p-7">
       <div className="flex flex-col items-center">
         <img
-          src={preview || user.profilePicture || placeholderPhoto}
+          src={preview || user.profilePicture || PLACEHOLDER_PROFILE_PHOTO}
           alt="Profile preview"
           className="size-24 rounded-full border border-(--soft-black)/15 bg-(--paper) object-cover shadow-sm"
         />

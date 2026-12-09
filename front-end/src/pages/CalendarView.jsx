@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import FlyerCarousel from "../components/FlyerCarousel";
 import { useFlyers } from "../hooks/useFlyers";
 import chevronLeft from "../assets/chevron-left-40px-black.svg";
@@ -29,8 +29,6 @@ function dayLabel(date) {
   });
 }
 
-const today = startOfDay(new Date());
-
 function calendarCells(monthDate) {
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
@@ -45,10 +43,33 @@ function calendarCells(monthDate) {
 
 export default function CalendarView() {
   const { flyers, loading, error } = useFlyers();
+  const [today, setToday] = useState(() => startOfDay(new Date()));
   const [visibleMonth, setVisibleMonth] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1),
   );
   const [selected, setSelected] = useState(today);
+
+  useEffect(() => {
+    function refreshToday() {
+      const nextToday = startOfDay(new Date());
+      if (eventDateKey(nextToday) === eventDateKey(today)) { return; }
+
+      setSelected((current) => eventDateKey(current) === eventDateKey(today) ? nextToday : current);
+      setVisibleMonth((current) => current.getFullYear() === today.getFullYear()
+        && current.getMonth() === today.getMonth()
+        ? new Date(nextToday.getFullYear(), nextToday.getMonth(), 1)
+        : current);
+      setToday(nextToday);
+    }
+
+    const intervalId = window.setInterval(refreshToday, 60_000);
+    document.addEventListener("visibilitychange", refreshToday);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", refreshToday);
+    };
+  }, [today]);
+
   const selectedKey = eventDateKey(selected);
   const events = flyers.filter((flyer) => eventDateKey(flyer.starts_at) === selectedKey);
 
@@ -61,8 +82,8 @@ export default function CalendarView() {
   }
 
   return (
-    <section className="flex flex-col h-full bg-(--parchment) text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+    <section className="mt-3 flex min-h-0 flex-1 flex-col rounded-4xl bg-(--parchment) text-(--soft-black) inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]">
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
         {/* Calendar */}
         <div className="p-8 gap-2 flex flex-col">
           {/* Month and Switch Buttons */}
@@ -124,7 +145,7 @@ export default function CalendarView() {
         </div>
         
         {/* Flyer display */}
-        <div className="flex flex-col bg-(--nyu-indigo) text-(--paper) p-8 gap-2 h-full pb-28">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-(--nyu-indigo) p-8 pb-28 text-(--paper)">
           <h2 className="heading">{dayLabel(selected)}</h2>
           <FlyerCarousel category="calendar" flyers={events} loading={loading} error={error} />
         </div>
