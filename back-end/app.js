@@ -3,7 +3,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import morgan from 'morgan';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import uploadRoutes from './routes/uploads.js';
 import flyerRoutes from './routes/flyers.js';
 import organizationRoutes from './routes/organizations.js';
@@ -11,19 +10,11 @@ import authRoutes from './routes/auth.js';
 import notificationRoutes from './routes/notifications.js';
 import favoriteRoutes from './routes/favorites.js';
 import savedFlyerRoutes from './routes/savedFlyers.js';
-import mongoose from 'mongoose';
 import Organization from './models/Organization.js';
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-dotenv.config({ silent: true });
-
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => console.log('Connected to MongoDB Atlas'))
-  .catch(err => console.error('MongoDB connection error:', err));
 
 app.use(cors());
 app.use(morgan('dev'));
