@@ -10,7 +10,7 @@ export default function ClubCard({ club, isFavorite, onToggleFavorite }) {
         <img
           src={club.logo}
           alt=""
-          className="size-16 rounded-full bg-(--paper) object-cover"
+          className="size-16 shrink-0 aspect-square overflow-hidden rounded-full bg-(--paper) object-cover"
         />
       </Link>
       <div className="min-w-0 flex flex-col gap-1">

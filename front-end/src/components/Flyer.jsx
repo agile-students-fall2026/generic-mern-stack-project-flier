@@ -29,7 +29,7 @@ export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favor
       <article className="bg-(--paper) mt-3 pb-18">
         {/* Flyer Image & Overlay Elements */}
         <div className="w-full h-[calc(100vh-16rem)] aspect-8.5/11 relative">
-          <img src={flyer.image} alt={`A flyer posted by ${flyer.organizationName}`} className="w-full h-full object-cover rounded-t-4xl shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]"/>
+          <img src={flyer.image} alt={`A flyer posted by ${flyer.organizationName}`} className="absolute inset-0 h-full w-full object-cover rounded-t-4xl shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)]"/>
           {/* Back Arrow */}
           <Link to="/home" aria-label="Back" className="absolute left-6 top-6 z-20">
             <img src={arrowBack} alt="Back arrow to home" className="w-8 p-1 bg-(--soft-black) rounded-full"/>
@@ -96,7 +96,7 @@ export default function Flyer({ flyer, mode, isFavorite, onToggleFavorite, favor
     return (
       /* A click sends users to the full flyer details. Fixed aspect ratio of 8.5x11. */
       <Link to={`/flyer/${flyer.id}`} className="block w-52 aspect-8.5/11 shrink-0 overflow-hidden">
-        <img src={flyer.image} alt={`A flyer posted by ${flyer.organizationName}`} className="h-full w-full object-cover transition-transform duration-200 hover:scale-[1.03]"/>
+        <img src={flyer.image} alt={`A flyer posted by ${flyer.organizationName}`} className="h-full w-full object-cover object-center transition-transform duration-200 hover:scale-[1.03]"/>
       </Link>
     );
   }

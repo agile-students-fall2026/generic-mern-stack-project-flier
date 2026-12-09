@@ -207,7 +207,7 @@ function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
     <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-26 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
       <div className="mx-auto flex w-full flex-1 flex-col items-center">
         <div className="relative flex w-full items-center justify-center">
-          <img src={club.logo} alt="" className="size-36 rounded-full object-cover" />
+          <img src={club.logo} alt="" className="size-36 shrink-0 aspect-square overflow-hidden rounded-full object-cover bg-(--paper)" />
           <Link to="/organizations" aria-label="Back to organization list" className="absolute right-0 top-0 flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
             <img src={arrowBack} alt="" className="size-8 brightness-0" />
           </Link>
