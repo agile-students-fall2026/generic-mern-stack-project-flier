@@ -131,7 +131,7 @@ export default function MyOrganizations() {
           </ul>
         ) : (
           <EmptyState className="mt-4">
-            <p className="body-copy">{signedOut ? "Sign in to see organizations you administer." : "You aren&apos;t an admin of any organizations yet."}</p>
+            <p className="body-copy">{signedOut ? "Sign in to see organizations you administer." : "You are not an admin of any organizations yet."}</p>
             {signedOut ? <Link to="/login" className="body-copy underline">Log in</Link> : null}
             <Link to="/organizations" className="body-copy underline">
               Browse Organizations
