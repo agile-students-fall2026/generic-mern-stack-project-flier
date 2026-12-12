@@ -1,0 +1,61 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  build-and-test:
+    name: Build & Test (CI)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install and test back-end
+        working-directory: ./back-end
+        run: |
+          npm ci || npm install
+          npm test --if-present
+
+      - name: Install and build front-end
+        working-directory: ./front-end
+        run: |
+          npm ci || npm install
+          npm run build
+
+  deploy:
+    name: Deploy to DigitalOcean (CD)
+    needs: build-and-test
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: ${{ secrets.DROPLET_USER }}
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: |
+            set -e
+            cd /var/www/flier
+            git pull origin master
+
+            cd /var/www/flier/back-end
+            npm install --omit=dev
+            pm2 restart flier-backend
+
+            cd /var/www/flier/front-end
+            npm install
+            npm run build
