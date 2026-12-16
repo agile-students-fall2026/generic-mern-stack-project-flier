@@ -37,6 +37,9 @@ npm test         # runs the mocha + chai unit tests
 npm run coverage # runs the tests and prints a c8 coverage report
 ```
 
+## Live Deployment
+- **Live App:** http://161.35.140.165/
+
 ### Image uploads
 
 Flyer, logo, and avatar images are uploaded with `POST /api/uploads` as `multipart/form-data`, with the file in a field named `image`. JPEG, PNG, GIF, and WebP images up to 10 MB are accepted.
@@ -48,6 +51,7 @@ curl -H "Authorization: Bearer <token>" -F "image=@poster.png" http://localhost:
 ```
 
 Other routes can accept an image the same way with `upload.single("image")` and `persistUploadedImage` from `back-end/middleware/upload.js`.
+
 
 # Additional Information
 
