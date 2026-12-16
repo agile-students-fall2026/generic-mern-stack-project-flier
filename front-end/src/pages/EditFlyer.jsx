@@ -4,7 +4,7 @@ import AddFlyerForm from "../components/AddFlyerForm";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useFlyer } from "../hooks/useFlyer";
 import { useOrgs } from "../hooks/useOrgs";
-import { getToken } from "../utils/auth";
+import { uploadImage } from "../utils/imageUpload";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 
 function EditFlyerPanel({ flyer, updateFlyer }) {
@@ -15,18 +15,7 @@ function EditFlyerPanel({ flyer, updateFlyer }) {
   async function handleSave(values) {
     let image = values.image;
     if (values.imageFile) {
-      const formData = new FormData();
-      formData.append("image", values.imageFile);
-      const uploadResponse = await fetch("/api/uploads", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getToken()}` },
-        body: formData,
-      });
-      const uploadData = await uploadResponse.json();
-      if (!uploadResponse.ok || !uploadData.url) {
-        throw new Error(uploadData.error || "Could not upload flyer file.");
-      }
-      image = uploadData.url;
+      image = await uploadImage(values.imageFile, "Could not upload flyer file.");
     }
     const updates = { ...values };
     delete updates.imageFile;

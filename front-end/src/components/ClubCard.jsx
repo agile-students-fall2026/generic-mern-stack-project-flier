@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import FavoriteButton from "./FavoriteButton";
+import OrganizationLogo from "./OrganizationLogo";
 
 export default function ClubCard({ club, isFavorite, onToggleFavorite }) {
   const detailsPath = `/organizations/${club.id}`;
@@ -7,11 +8,7 @@ export default function ClubCard({ club, isFavorite, onToggleFavorite }) {
   return (
     <li className="flex items-center gap-4 bg-(--paper) p-6 shadow-md inset-shadow-sm rounded-2xl">
       <Link to={detailsPath} className="shrink-0">
-        <img
-          src={club.logo}
-          alt=""
-          className="size-16 shrink-0 aspect-square overflow-hidden rounded-full bg-(--paper) object-cover"
-        />
+        <OrganizationLogo name={club.name} logo={club.logo} className="size-16 text-2xl" />
       </Link>
       <div className="min-w-0 flex flex-col gap-1">
         <Link to={detailsPath} className="feature-copy">

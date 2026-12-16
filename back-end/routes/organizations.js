@@ -185,12 +185,19 @@ router.patch('/:id/admin-requests/:requestId', requireAuth, async (req, res) => 
 });
 
 router.patch('/:id', requireAuth, async (req, res) => {
-  const { name, description } = req.body ?? {};
-  if (typeof name !== 'string' || !name.trim()) {
+  const { name, description, logo } = req.body ?? {};
+  if (name === undefined && description === undefined && logo === undefined) {
+    return res.status(400).json({ success: false, message: 'Provide an organization field to update.' });
+  }
+  if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
     return res.status(400).json({ success: false, message: 'A non-empty name is required.' });
   }
   if (description !== undefined && typeof description !== 'string') {
     return res.status(400).json({ success: false, message: 'Description must be a string.' });
+  }
+  // An empty string removes the logo so the app falls back to its placeholder.
+  if (logo !== undefined && typeof logo !== 'string') {
+    return res.status(400).json({ success: false, message: 'Logo must be a URL or path.' });
   }
 
   try {
@@ -203,8 +210,9 @@ router.patch('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Admin access is required to update this organization.' });
     }
 
-    organization.name = name.trim();
+    if (name !== undefined) organization.name = name.trim();
     if (description !== undefined) organization.description = description;
+    if (logo !== undefined) organization.logo = logo.trim();
     await organization.save();
     return res.status(200).json({ success: true, organization });
   } catch (err) {

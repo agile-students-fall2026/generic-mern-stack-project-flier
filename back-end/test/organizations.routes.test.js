@@ -332,6 +332,56 @@ describe('Organization API Routes', () => {
 
       expect(response).to.have.status(400);
     });
+
+    it('updates only the logo for an admin', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin))
+        .send({ logo: ' /static/uploads/new-logo.png ' });
+
+      expect(response).to.have.status(200);
+      expect(response.body.organization.logo).to.equal('/static/uploads/new-logo.png');
+      expect(response.body.organization.name).to.equal('NYU Tech Club');
+    });
+
+    it('removes the logo when it is set to an empty string', async () => {
+      organizations[ids.organization].logo = '/static/uploads/old-logo.png';
+
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin))
+        .send({ logo: '' });
+
+      expect(response).to.have.status(200);
+      expect(response.body.organization.logo).to.equal('');
+    });
+
+    it('denies logo changes from non-admin members', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.member))
+        .send({ logo: '/static/uploads/new-logo.png' });
+
+      expect(response).to.have.status(403);
+    });
+
+    it('rejects a logo that is not a string', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin))
+        .send({ logo: 42 });
+
+      expect(response).to.have.status(400);
+    });
+
+    it('requires at least one field to update', async () => {
+      const response = await request.execute(app)
+        .patch(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin))
+        .send({});
+
+      expect(response).to.have.status(400);
+    });
   });
 
   describe('DELETE /api/organizations/:id', () => {

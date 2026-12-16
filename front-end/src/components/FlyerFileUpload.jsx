@@ -1,8 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import uploadIcon from "../assets/upload-40px-black.svg";
+import { ALLOWED_IMAGE_TYPES, validateImageFile } from "../utils/imageUpload";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 export default function FlyerFileUpload({ file, onChange }) {
   const [error, setError] = useState("");
@@ -24,12 +23,9 @@ export default function FlyerFileUpload({ file, onChange }) {
 
   function handleFile(fileToCheck) {
     if (!fileToCheck) {return;}
-    if (!ALLOWED_TYPES.includes(fileToCheck.type)) {
-      setError("Choose a JPEG, PNG, GIF, or WebP image.");
-      return;
-    }
-    if (fileToCheck.size > MAX_FILE_SIZE) {
-      setError("File must be 10 MB or smaller.");
+    const problem = validateImageFile(fileToCheck);
+    if (problem) {
+      setError(problem);
       return;
     }
     onChange(fileToCheck);
@@ -60,7 +56,7 @@ export default function FlyerFileUpload({ file, onChange }) {
         <input
           ref={fileInput}
           type="file"
-          accept={ALLOWED_TYPES.join(",")}
+          accept={ALLOWED_IMAGE_TYPES.join(",")}
           onChange={(event) => handleFile(event.target.files[0])}
           className="sr-only"
           aria-label="Choose flyer image"
