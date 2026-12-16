@@ -5,15 +5,20 @@ import editIcon from "../assets/edit-square-40px.svg";
 import groupsIcon from "../assets/groups-40px-black.svg";
 import FavoriteButton from "../components/FavoriteButton";
 import Flyer from "../components/Flyer";
+import ImagePicker from "../components/ImagePicker";
+import OrganizationLogo from "../components/OrganizationLogo";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useFavorites } from "../hooks/useFavorites";
 import { useFlyers } from "../hooks/useFlyers";
 import { useOrgs } from "../hooks/useOrgs";
 import { getToken } from "../utils/auth";
+import { uploadImage } from "../utils/imageUpload";
 
 function ClubDetailPanel({ club, canManage, onSave, onDelete, onRefresh, user }) {
   const [activeTab, setActiveTab] = useState("about");
+  const [logoFile, setLogoFile] = useState(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -134,13 +139,25 @@ function ClubDetailPanel({ club, canManage, onSave, onDelete, onRefresh, user })
     }
   }
 
+  function resetLogoEdits() {
+    setLogoFile(null);
+    setRemoveLogo(false);
+  }
+
   async function handleSave(event) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setSaving(true);
     setEditError("");
     try {
-      await onSave({ name: formData.get("name"), description: formData.get("description") });
+      const updates = { name: formData.get("name"), description: formData.get("description") };
+      if (logoFile) {
+        updates.logo = await uploadImage(logoFile, "Could not upload logo.");
+      } else if (removeLogo) {
+        updates.logo = "";
+      }
+      await onSave(updates);
+      resetLogoEdits();
       setEditing(false);
     } catch (saveError) {
       setEditError(saveError instanceof TypeError
@@ -224,7 +241,7 @@ function ClubDetailPanel({ club, canManage, onSave, onDelete, onRefresh, user })
     <section className="flex flex-1 flex-col bg-(--parchment) p-8 pb-26 text-(--soft-black) rounded-4xl inset-shadow-sm shadow-[0px_-3px_8px_color-mix(in_srgb,var(--soft-black)_25%,transparent)] mt-3">
       <div className="mx-auto flex w-full flex-1 flex-col items-center">
         <div className="relative flex w-full items-center justify-center">
-          <img src={club.logo} alt="" className="size-36 shrink-0 aspect-square overflow-hidden rounded-full object-cover bg-(--paper)" />
+          <OrganizationLogo name={club.name} logo={club.logo} className="size-36 text-6xl" />
           <Link to="/organizations" aria-label="Back to organization list" className="absolute right-0 top-0 flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
             <img src={arrowBack} alt="" className="size-8 brightness-0" />
           </Link>
@@ -273,12 +290,22 @@ function ClubDetailPanel({ club, canManage, onSave, onDelete, onRefresh, user })
             <section id="club-about-panel" role="tabpanel" aria-labelledby="club-about-tab" hidden={activeTab !== "about"} className="flex flex-col gap-8">
                 {editing ? (
                   <form onSubmit={handleSave} className="flex flex-col gap-3">
+                    <ImagePicker
+                      id="organization-logo-edit"
+                      label="logo"
+                      currentUrl={club.logo}
+                      fallback={<OrganizationLogo name={club.name} logo="" className="size-full text-3xl" />}
+                      file={logoFile}
+                      removed={removeLogo}
+                      disabled={saving}
+                      onChange={({ file, removed }) => { setLogoFile(file); setRemoveLogo(removed); setEditError(""); }}
+                    />
                     <label className="body-copy flex flex-col gap-1">Organization name<input name="name" defaultValue={club.name} required className="rounded-lg border border-(--soft-black)/20 bg-(--paper) px-3 py-2" /></label>
                     <label className="body-copy flex flex-col gap-1">Description<textarea name="description" defaultValue={club.description} rows="3" className="rounded-lg border border-(--soft-black)/20 bg-(--paper) px-3 py-2" /></label>
                     {editError ? <p role="alert" className="body-copy text-red-950">{editError}</p> : null}
                     <div className="flex gap-3">
                       <button type="submit" disabled={saving} className="body-copy rounded-xl bg-(--nyu-indigo) px-4 py-2 text-(--paper) disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
-                      <button type="button" disabled={saving} onClick={() => { setEditing(false); setEditError(""); }} className="body-copy rounded-xl bg-(--parchment) px-4 py-2 disabled:opacity-60">Cancel</button>
+                      <button type="button" disabled={saving} onClick={() => { setEditing(false); setEditError(""); resetLogoEdits(); }} className="body-copy rounded-xl bg-(--parchment) px-4 py-2 disabled:opacity-60">Cancel</button>
                     </div>
                   </form>
                 ) : (

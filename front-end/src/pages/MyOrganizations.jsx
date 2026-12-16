@@ -1,10 +1,13 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import arrowBack from "../assets/arrow-back-40px.svg";
 import ClubCard from "../components/ClubCard";
+import ImagePicker from "../components/ImagePicker";
+import groupsIcon from "../assets/groups-40px-black.svg";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useOrgs } from "../hooks/useOrgs";
 import { getToken } from "../utils/auth";
+import { uploadImage } from "../utils/imageUpload";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 
 export default function MyOrganizations() {
@@ -22,8 +25,7 @@ export default function MyOrganizations() {
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [logoFileName, setLogoFileName] = useState("");
-  const logoInput = useRef(null);
+  const [logoFile, setLogoFile] = useState(null);
 
   async function handleCreate(event) {
     event.preventDefault();
@@ -34,18 +36,8 @@ export default function MyOrganizations() {
 
     try {
       let logo = "";
-      const image = formData.get("logo");
-      if (image?.size) {
-        const uploadData = new FormData();
-        uploadData.append("image", image);
-        const uploadResponse = await fetch("/api/uploads", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${getToken()}` },
-          body: uploadData,
-        });
-        const uploaded = await uploadResponse.json();
-        if (!uploadResponse.ok || !uploaded.url) { throw new Error(uploaded.error || "Could not upload logo."); }
-        logo = uploaded.url;
+      if (logoFile) {
+        logo = await uploadImage(logoFile, "Could not upload logo.");
       }
 
       const response = await fetch("/api/organizations", {
@@ -65,7 +57,7 @@ export default function MyOrganizations() {
       if (!response.ok || !data.success) { throw new Error(data.message || "Could not create organization."); }
 
       form.reset();
-      setLogoFileName("");
+      setLogoFile(null);
       setFormOpen(false);
       refetch();
     } catch (submissionError) {
@@ -88,7 +80,7 @@ export default function MyOrganizations() {
         </div>
 
         {user ? (
-          <button type="button" onClick={() => { setFormOpen((open) => !open); setLogoFileName(""); }} className="body-copy mt-4 self-start rounded-xl bg-(--nyu-indigo) px-4 py-3 shadow-md inset-shadow-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-(--nyu-indigo) text-(--paper)">
+          <button type="button" onClick={() => { setFormOpen((open) => !open); setLogoFile(null); setFormError(""); }} className="body-copy mt-4 self-start rounded-xl bg-(--nyu-indigo) px-4 py-3 shadow-md inset-shadow-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-(--nyu-indigo) text-(--paper)">
             {formOpen ? "Cancel" : "Create an Organization"}
           </button>
         ) : null}
@@ -98,26 +90,14 @@ export default function MyOrganizations() {
             <label className="body-copy flex flex-col gap-1">Organization Name<input name="name" required className="rounded-lg border border-(--soft-black)/20 px-3 py-2" /></label>
             <label className="body-copy flex flex-col gap-1">Contact Email<input name="email" type="email" required className="rounded-lg border border-(--soft-black)/20 px-3 py-2" /></label>
             <label className="body-copy flex flex-col gap-1">Description<textarea name="description" rows="3" className="rounded-lg border border-(--soft-black)/20 px-3 py-2" /></label>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="organization-logo" className="body-copy">Logo Image (optional)</label>
-              <input
-                ref={logoInput}
-                id="organization-logo"
-                name="logo"
-                type="file"
-                accept="image/*"
-                onChange={(event) => setLogoFileName(event.target.files?.[0]?.name ?? "")}
-                className="peer sr-only"
-              />
-              <div className="flex min-w-0 items-center gap-3 rounded-lg border border-(--soft-black)/20 bg-(--parchment) p-2 peer-focus-visible:outline-2 peer-focus-visible:outline-(--nyu-indigo)">
-                <button type="button" onClick={() => logoInput.current?.click()} className="body-copy shrink-0 rounded-md bg-(--paper) px-3 py-2 shadow-sm focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)">
-                  Choose Image
-                </button>
-                <span className="body-copy min-w-0 truncate text-sm text-(--soft-black)/70" aria-live="polite">
-                  {logoFileName || "No image selected"}
-                </span>
-              </div>
-            </div>
+            <ImagePicker
+              id="organization-logo"
+              label="logo"
+              fallback={<img src={groupsIcon} alt="" aria-hidden="true" className="size-10" />}
+              file={logoFile}
+              disabled={saving}
+              onChange={({ file }) => { setLogoFile(file); setFormError(""); }}
+            />
             {formError ? <p role="alert" className="body-copy text-red-950">{formError}</p> : null}
             <button type="submit" disabled={saving} className="feature-copy rounded-xl bg-(--nyu-indigo) px-4 py-3 text-(--paper) disabled:opacity-60">{saving ? "Creating…" : "Create Organization"}</button>
           </form>

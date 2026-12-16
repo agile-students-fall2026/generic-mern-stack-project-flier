@@ -3,7 +3,7 @@ import AddFlyerForm from "../components/AddFlyerForm";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useFlyers } from "../hooks/useFlyers";
 import { useOrgs } from "../hooks/useOrgs";
-import { getToken } from "../utils/auth";
+import { uploadImage } from "../utils/imageUpload";
 
 const primaryButton = "feature-copy flex h-fit w-full p-6 items-center justify-center rounded-xl border border-(--soft-black)/10 bg-(--paper) text-base font-semibold shadow-sm active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)";
 
@@ -44,21 +44,11 @@ export default function AddFlyer() {
   );
 
   async function handlePost(values) {
-    const formData = new FormData();
-    formData.append("image", values.imageFile);
-    const uploadResponse = await fetch("/api/uploads", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${getToken()}` },
-      body: formData,
-    });
-    const uploadData = await uploadResponse.json();
-    if (!uploadResponse.ok || !uploadData.url) {
-      throw new Error(uploadData.error || "Could not upload flyer file.");
-    }
+    const imageUrl = await uploadImage(values.imageFile, "Could not upload flyer file.");
 
     const flyer = { ...values };
     delete flyer.imageFile;
-    const createdFlyer = await addFlyer({ ...flyer, image: uploadData.url });
+    const createdFlyer = await addFlyer({ ...flyer, image: imageUrl });
     navigate(`/flyer/${createdFlyer.id}`);
   }
 

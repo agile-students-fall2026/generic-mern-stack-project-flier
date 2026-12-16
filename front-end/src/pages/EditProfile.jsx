@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ErrorState, LoadingState } from "../components/LoadingState";
 import { useCurrentUser } from "../hooks/useCurrentUser";
+import ImagePicker from "../components/ImagePicker";
 import { getToken, updateCurrentUser } from "../utils/auth";
+import { uploadImage } from "../utils/imageUpload";
 import arrowBack from "../assets/arrow-back-40px.svg";
 import PLACEHOLDER_PROFILE_PHOTO from "../assets/profile-placeholder.svg";
 
@@ -13,27 +15,20 @@ function ProfileForm({ user }) {
   const [username, setUsername] = useState(user.username || "");
   const [email, setEmail] = useState(user.email || "");
   const [imageFile, setImageFile] = useState(null);
-  const [preview, setPreview] = useState("");
+  const [removePhoto, setRemovePhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
 
   const usernameChanged = username.trim() !== (user.username || "");
   const emailChanged = email.trim().toLowerCase() !== (user.email || "").toLowerCase();
-  const hasChanges = Boolean(imageFile || usernameChanged || emailChanged);
+  const hasChanges = Boolean(imageFile || removePhoto || usernameChanged || emailChanged);
 
-  function selectImage(event) {
-    const file = event.target.files?.[0] || null;
+  function selectImage({ file, removed }) {
     setImageFile(file);
+    setRemovePhoto(removed);
     setMessage("");
     setFormError("");
-    if (!file) {
-      setPreview("");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => setPreview(String(reader.result));
-    reader.readAsDataURL(file);
   }
 
   async function handleSave(event) {
@@ -44,18 +39,9 @@ function ProfileForm({ user }) {
     try {
       const updates = {};
       if (imageFile) {
-        const formData = new FormData();
-        formData.append("image", imageFile);
-        const uploadResponse = await fetch("/api/uploads", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${getToken()}` },
-          body: formData,
-        });
-        const uploadData = await uploadResponse.json().catch(() => ({}));
-        if (!uploadResponse.ok || !uploadData.url) {
-          throw new Error(uploadData.error || "Could not upload profile picture.");
-        }
-        updates.profilePicture = uploadData.url;
+        updates.profilePicture = await uploadImage(imageFile, "Could not upload profile picture.");
+      } else if (removePhoto) {
+        updates.profilePicture = "";
       }
       if (usernameChanged) {
         updates.username = username.trim();
@@ -79,7 +65,7 @@ function ProfileForm({ user }) {
 
       updateCurrentUser(data.user);
       setImageFile(null);
-      setPreview("");
+      setRemovePhoto(false);
       setMessage("Profile updated successfully.");
     } catch (saveError) {
       setFormError(saveError instanceof TypeError
@@ -92,17 +78,16 @@ function ProfileForm({ user }) {
 
   return (
     <form onSubmit={handleSave} className="mt-6 rounded-3xl bg-(--parchment) p-5 shadow-md ring-1 ring-(--soft-black)/5 sm:p-7">
-      <div className="flex flex-col items-center">
-        <img
-          src={preview || user.profilePicture || PLACEHOLDER_PROFILE_PHOTO}
-          alt="Profile preview"
-          className="size-24 shrink-0 aspect-square overflow-hidden rounded-full border border-(--soft-black)/15 bg-(--paper) object-cover shadow-sm"
-        />
-        <label htmlFor="profile-picture" className="body-copy mt-3 cursor-pointer rounded-full px-4 py-2 text-(--nyu-indigo) underline underline-offset-4 hover:bg-(--paper)">
-          Change photo
-        </label>
-        <input id="profile-picture" type="file" accept="image/*" className="sr-only" onChange={selectImage} />
-      </div>
+      <ImagePicker
+        id="profile-picture"
+        label="photo"
+        currentUrl={user.profilePicture}
+        fallback={<img src={PLACEHOLDER_PROFILE_PHOTO} alt="Default profile photo" className="size-full object-cover" />}
+        file={imageFile}
+        removed={removePhoto}
+        disabled={saving}
+        onChange={selectImage}
+      />
 
       <div className="mt-7 flex flex-col gap-5">
         <label className="feature-copy flex flex-col gap-2 text-(--soft-black)">

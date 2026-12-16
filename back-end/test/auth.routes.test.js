@@ -236,6 +236,21 @@ describe('Auth API Routes', () => {
       });
     });
 
+    it('removes the profile picture when it is set to an empty string', async () => {
+      storedUser.profilePicture = '/static/old-avatar.png';
+
+      const response = await updateProfile({ profilePicture: '' });
+
+      expect(response).to.have.status(200);
+      expect(response.body.user.profilePicture).to.equal('');
+    });
+
+    it('rejects a profile picture that is not a string', async () => {
+      const response = await updateProfile({ profilePicture: 42 });
+
+      expect(response).to.have.status(400);
+    });
+
     it('rejects empty profile updates', async () => {
       const response = await updateProfile({ username: '  ' });
 
