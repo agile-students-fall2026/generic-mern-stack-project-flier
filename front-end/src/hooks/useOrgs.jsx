@@ -26,6 +26,17 @@ export function useOrgs({ id = null, enabled = true } = {}) {
     return data.organization;
   }, [id]);
 
+  const deleteOrganization = useCallback(async () => {
+    const response = await fetch(`/api/organizations/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Could not delete organization.");
+    }
+  }, [id]);
+
   useEffect(() => {
     // Skip the request when the caller does not currently need organizations.
     if (!enabled) {
@@ -77,5 +88,5 @@ export function useOrgs({ id = null, enabled = true } = {}) {
     return () => controller.abort();
   }, [id, enabled, refetchIndex]);
 
-  return { organizations, organization, loading: enabled && loading, error, refetch, updateOrganization };
+  return { organizations, organization, loading: enabled && loading, error, refetch, updateOrganization, deleteOrganization };
 }
