@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import app from '../app.js';
 import Notification from '../models/Notification.js';
+import Flyer from '../models/Flyer.js';
 import Organization from '../models/Organization.js';
 import User from '../models/User.js';
 
@@ -16,8 +17,10 @@ const ids = {
   member: newId(),
   otherAdmin: newId(),
   outsider: newId(),
+  studentAdmin: newId(),
   organization: newId(),
   request: newId(),
+  flyer: newId(),
 };
 
 const auth = userId => ({
@@ -27,8 +30,12 @@ const auth = userId => ({
 const originals = {
   organizationFindById: Organization.findById,
   organizationCreate: Organization.create,
+  organizationDeleteOne: Organization.deleteOne,
+  flyerFind: Flyer.find,
+  flyerDeleteMany: Flyer.deleteMany,
   userExists: User.exists,
   userFindById: User.findById,
+  userUpdateMany: User.updateMany,
   notificationInsertMany: Notification.insertMany,
   notificationDeleteMany: Notification.deleteMany,
   consoleError: console.error,
@@ -37,6 +44,9 @@ const originals = {
 let organizations;
 let notifications;
 let clearedNotificationFilter;
+let deletedOrganizationFilter;
+let deletedFlyerFilter;
+let cleanedUserUpdate;
 let failSave;
 let failNotification;
 
@@ -70,6 +80,9 @@ function resetDatabase() {
   failNotification = false;
   notifications = [];
   clearedNotificationFilter = null;
+  deletedOrganizationFilter = null;
+  deletedFlyerFilter = null;
+  cleanedUserUpdate = null;
   organizations = {
     [ids.organization]: makeOrganization({
       requests: [{
@@ -83,8 +96,24 @@ function resetDatabase() {
 
   Organization.findById = async id => organizations[String(id)] ?? null;
   Organization.create = async fields => makeOrganization({ ...fields, id: newId() });
-  User.exists = async ({ _id }) => ([ids.admin, ids.otherAdmin, ids.member, ids.outsider].includes(String(_id)) ? { _id } : null);
-  User.findById = async id => (String(id) === ids.outsider ? null : { _id: id });
+  User.exists = async ({ _id }) => ([ids.admin, ids.otherAdmin, ids.member, ids.outsider, ids.studentAdmin].includes(String(_id)) ? { _id } : null);
+  User.findById = async id => (String(id) === ids.outsider
+    ? null
+    : { _id: id, accountType: [ids.member, ids.studentAdmin].includes(String(id)) ? 'student' : 'club' });
+  Organization.deleteOne = async filter => {
+    deletedOrganizationFilter = filter;
+    delete organizations[String(filter._id)];
+    return { deletedCount: 1 };
+  };
+  Flyer.find = () => ({ select: async () => [{ _id: ids.flyer }] });
+  Flyer.deleteMany = async filter => {
+    deletedFlyerFilter = filter;
+    return { deletedCount: 1 };
+  };
+  User.updateMany = async (filter, update) => {
+    cleanedUserUpdate = { filter, update };
+    return { modifiedCount: 1 };
+  };
   Notification.insertMany = async notificationDocs => {
     if (failNotification) throw new Error('database unavailable');
     notifications.push(...notificationDocs);
@@ -115,6 +144,10 @@ describe('Organization API Routes', () => {
     Organization.create = originals.organizationCreate;
     User.exists = originals.userExists;
     User.findById = originals.userFindById;
+    User.updateMany = originals.userUpdateMany;
+    Organization.deleteOne = originals.organizationDeleteOne;
+    Flyer.find = originals.flyerFind;
+    Flyer.deleteMany = originals.flyerDeleteMany;
     Notification.insertMany = originals.notificationInsertMany;
     Notification.deleteMany = originals.notificationDeleteMany;
     console.error = originals.consoleError;
@@ -296,6 +329,67 @@ describe('Organization API Routes', () => {
         .patch(`/api/organizations/${ids.organization}`)
         .set(auth(ids.admin))
         .send({ name: ' ' });
+
+      expect(response).to.have.status(400);
+    });
+  });
+
+  describe('DELETE /api/organizations/:id', () => {
+    it('deletes the organization, its flyers, and references to them for an admin club account', async () => {
+      const response = await request.execute(app)
+        .delete(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.admin));
+
+      expect(response).to.have.status(200);
+      expect(response.body.success).to.equal(true);
+      expect(organizations[ids.organization]).to.equal(undefined);
+      expect(String(deletedOrganizationFilter._id)).to.equal(ids.organization);
+      expect(String(deletedFlyerFilter.organizationId)).to.equal(ids.organization);
+      expect(String(cleanedUserUpdate.update.$pull.favoriteOrganizationIds)).to.equal(ids.organization);
+      expect(clearedNotificationFilter.$or).to.have.lengthOf(2);
+    });
+
+    it('requires authentication', async () => {
+      const response = await request.execute(app).delete(`/api/organizations/${ids.organization}`);
+
+      expect(response).to.have.status(401);
+      expect(organizations[ids.organization]).to.not.equal(undefined);
+    });
+
+    it('denies student accounts even when they are organization admins', async () => {
+      organizations[ids.organization].members.push({ userId: ids.studentAdmin, role: 'admin' });
+
+      const response = await request.execute(app)
+        .delete(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.studentAdmin));
+
+      expect(response).to.have.status(403);
+      expect(organizations[ids.organization]).to.not.equal(undefined);
+    });
+
+    it('denies club accounts that are not admins of the organization', async () => {
+      organizations[ids.organization] = makeOrganization({ members: [{ userId: ids.admin, role: 'admin' }] });
+
+      const response = await request.execute(app)
+        .delete(`/api/organizations/${ids.organization}`)
+        .set(auth(ids.otherAdmin));
+
+      expect(response).to.have.status(403);
+      expect(organizations[ids.organization]).to.not.equal(undefined);
+    });
+
+    it('returns 404 for an organization that does not exist', async () => {
+      const response = await request.execute(app)
+        .delete(`/api/organizations/${newId()}`)
+        .set(auth(ids.admin));
+
+      expect(response).to.have.status(404);
+    });
+
+    it('returns 400 for an invalid organization ID', async () => {
+      const response = await request.execute(app)
+        .delete('/api/organizations/not-an-id')
+        .set(auth(ids.admin));
 
       expect(response).to.have.status(400);
     });

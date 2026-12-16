@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import Organization from '../models/Organization.js';
+import Flyer from '../models/Flyer.js';
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -214,6 +215,47 @@ router.patch('/:id', requireAuth, async (req, res) => {
     if (err.name === 'ValidationError') {
       return res.status(400).json({ success: false, message: err.message });
     }
+    return res.status(500).json({ success: false, message: 'Something went wrong.' });
+  }
+});
+
+router.delete('/:id', requireAuth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid organization ID.' });
+  }
+
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Account no longer exists.' });
+    }
+    if (user.accountType !== 'club') {
+      return res.status(403).json({ success: false, message: 'An organization account is required to delete an organization.' });
+    }
+
+    const organization = await Organization.findById(req.params.id);
+    if (!organization) {
+      return res.status(404).json({ success: false, message: 'Organization not found.' });
+    }
+    if (!isOrganizationAdmin(organization, req.userId)) {
+      return res.status(403).json({ success: false, message: 'Admin access is required to delete this organization.' });
+    }
+
+    // Remove everything that points at the organization or its flyers so nothing dangles.
+    const flyerIds = (await Flyer.find({ organizationId: organization._id }).select('_id')).map((flyer) => flyer._id);
+    await Notification.deleteMany({
+      $or: [{ organizationId: organization._id }, { flyerId: { $in: flyerIds } }],
+    });
+    await User.updateMany(
+      { $or: [{ favoriteOrganizationIds: organization._id }, { savedFlyerIds: { $in: flyerIds } }] },
+      { $pull: { favoriteOrganizationIds: organization._id, savedFlyerIds: { $in: flyerIds } } }
+    );
+    await Flyer.deleteMany({ organizationId: organization._id });
+    await Organization.deleteOne({ _id: organization._id });
+
+    return res.status(200).json({ success: true, message: 'Organization deleted successfully.' });
+  } catch (err) {
+    console.error('DELETE /api/organizations/:id failed:', err);
     return res.status(500).json({ success: false, message: 'Something went wrong.' });
   }
 });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import arrowBack from "../assets/arrow-back-40px.svg";
 import editIcon from "../assets/edit-square-40px.svg";
 import groupsIcon from "../assets/groups-40px-black.svg";
@@ -12,8 +12,11 @@ import { useFlyers } from "../hooks/useFlyers";
 import { useOrgs } from "../hooks/useOrgs";
 import { getToken } from "../utils/auth";
 
-function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
+function ClubDetailPanel({ club, canManage, onSave, onDelete, onRefresh, user }) {
   const [activeTab, setActiveTab] = useState("about");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
@@ -33,6 +36,7 @@ function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
   } = useFlyers();
   const userId = String(user?.id ?? user?._id ?? "");
   const clubFlyers = flyers.filter((flyer) => String(flyer.organizationId) === String(club.id));
+  const canDelete = canManage && user?.accountType === "club";
   const hasAdmin = club.members?.some((member) => member.role === "admin");
   const ownRequest = [...requests]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -114,6 +118,19 @@ function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
         : requestError.message || "Could not update admin request.");
     } finally {
       setRequestBusy(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete();
+    } catch (deleteFailure) {
+      setDeleteError(deleteFailure instanceof TypeError
+        ? "We're having trouble connecting. Please try again in a moment."
+        : deleteFailure.message || "Could not delete organization.");
+      setDeleting(false);
     }
   }
 
@@ -271,6 +288,16 @@ function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
                   </section>
                 )}
 
+                {canDelete && !editing ? (
+                  <button
+                    type="button"
+                    onClick={() => { setDeleteError(""); setDeleteDialogOpen(true); }}
+                    className="body-copy self-start rounded-xl bg-red-950 px-4 py-3 text-(--paper) focus-visible:outline-2 focus-visible:outline-(--nyu-indigo)"
+                  >
+                    Delete Organization
+                  </button>
+                ) : null}
+
                 <section>
                   <h2 className="subheading">Flyers</h2>
                   {flyersLoading ? <LoadingState label="Loading flyers…" className="mt-3" />
@@ -288,14 +315,56 @@ function ClubDetailPanel({ club, canManage, onSave, onRefresh, user }) {
           </div>
         </div>
       </div>
+
+      {deleteDialogOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--soft-black)/60 p-6">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-organization-title"
+            aria-describedby="delete-organization-description"
+            className="w-full max-w-md rounded-2xl bg-(--parchment) p-8 text-(--soft-black) shadow-xl"
+          >
+            <h2 id="delete-organization-title" className="heading">Delete Organization?</h2>
+            <p id="delete-organization-description" className="body-copy mt-3">
+              {club.name} and all of its flyers will be permanently deleted. This cannot be undone.
+            </p>
+            {deleteError ? <p role="alert" className="body-copy mt-3 text-red-950">{deleteError}</p> : null}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteDialogOpen(false)}
+                disabled={deleting}
+                className="feature-copy rounded-lg border border-(--soft-black) px-4 py-2 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="feature-copy rounded-lg border border-red-950 bg-red-950 px-4 py-2 text-(--paper) disabled:opacity-50"
+              >
+                {deleting ? "Deleting…" : "Delete Organization"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }
 
 export default function ClubDetails() {
   const { clubId } = useParams();
-  const { organization, loading, error, updateOrganization, refetch } = useOrgs({ id: clubId });
+  const navigate = useNavigate();
+  const { organization, loading, error, updateOrganization, deleteOrganization, refetch } = useOrgs({ id: clubId });
   const { user } = useCurrentUser();
+
+  async function handleDelete() {
+    await deleteOrganization();
+    navigate("/organizations", { replace: true });
+  }
 
   if (loading || error || !organization) {
     return (
@@ -320,6 +389,7 @@ export default function ClubDetails() {
       club={organization}
       canManage={canManage}
       onSave={updateOrganization}
+      onDelete={handleDelete}
       onRefresh={refetch}
       user={user}
     />
