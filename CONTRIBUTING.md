@@ -1,6 +1,6 @@
 # Contribution Guidelines
 
-The following includes our team norms, Git workflow, rules & considerations of contributing, instructions to set up the local development environment, and instructions for building and testing the project (WIP).
+The following includes our team norms, Git workflow, rules & considerations of contributing, instructions to set up the local development environment, and instructions for building and testing the project.
 
 # Team Norms
 
@@ -112,22 +112,22 @@ git config --global user.name "your-github-username"
 
 | Path | What it is |
 | --- | --- |
-| `front-end/` | React app (Vite). Placeholder until `package.json` is added. |
-| `back-end/` | Express server. Placeholder until `package.json` is added. |
+| `front-end/` | React app built with Vite. |
+| `back-end/` | Express API backed by MongoDB/Mongoose. |
 | `ux-design/` | App map, wireframes, and prototype. See [UX-DESIGN.md](UX-DESIGN.md). |
 | `ux-design/prototype/` | Exported prototype files. The Figma link is in `readme.txt`. |
-| `.env` | Local secrets for each app, once those apps need them. Listed in `.gitignore`. |
+| `back-end/.env` | Local database, JWT, and optional image-storage settings. Listed in `.gitignore`. |
 | `.gitignore` | Ignores `node_modules/`, build output, coverage reports, and `.env`. |
 
-Keep passwords, API keys, and database URIs in `.env`. Each teammate runs `npm install` locally after dependencies are added. Do not commit `node_modules/` or `.env`.
+Keep passwords, API keys, and database URIs in `.env`. Do not commit `node_modules/` or `.env`.
 
 ## Install and run
 
-**TBD. Not implemented yet.** `front-end/` and `back-end/` do not have a `package.json`, so there is nothing to install or start. When each app is added, the commands below will be filled in.
+Install and run the front end and back end in separate terminals. The back end requires MongoDB and a JWT secret.
 
 ### Front-end
 
-From `front-end/`, after `package.json` exists:
+From the repository root:
 
 ```
 cd front-end
@@ -137,7 +137,7 @@ npm run dev
 
 ### Back-end
 
-From `back-end/`, after `package.json` exists:
+Create `back-end/.env` from [`back-end/.env.example`](back-end/.env.example), fill in `MONGODB_URI` and `JWT_SECRET`, then run from the repository root:
 
 ```
 cd back-end
@@ -145,7 +145,7 @@ npm install
 npm start
 ```
 
-Copy any required values into a local `.env` in that directory before starting the server. Do not commit that file.
+Cloudinary settings are optional and enable persistent image storage. Without them, uploaded images are stored locally for development. Never commit `.env` or share its credentials publicly.
 
 The auth endpoints need a `JWT_SECRET` in `back-end/.env` (any long random string). `JWT_EXPIRES_IN` is optional and defaults to `7d`.
 
@@ -154,4 +154,17 @@ The auth endpoints need a `JWT_SECRET` in `back-end/.env` (any long random strin
 
 # Building & Testing
 
-Check back later for more details.
+Run these from the respective app directory:
+
+```bash
+cd front-end
+npm run build
+npm run lint
+```
+
+```bash
+cd back-end
+npm test
+npm run coverage
+npm run lint
+```
